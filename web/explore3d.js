@@ -201,8 +201,47 @@ export async function initExplore({ $, onLearn }) {
     if (m) { const box = new THREE.Box3().setFromObject(m); box.getCenter(goal.target); goal.dist = Math.max(0.9, Math.min(2.4, box.getSize(tmp).length() * 3)); }
   }
 
+  // ---------------------------------------------------------------- real bones (BodyParts3D, CC BY-SA 2.1 JP)
+  let atlas = null;
+  function parseSTL(buf) {
+    const dv = new DataView(buf), n = dv.getUint32(80, true);
+    let pos;
+    if (84 + n * 50 === buf.byteLength) { // binary STL: 50 bytes per triangle
+      pos = new Float32Array(n * 9);
+      for (let i = 0; i < n; i++) for (let v = 0; v < 9; v++) pos[i * 9 + v] = dv.getFloat32(84 + i * 50 + 12 + v * 4, true);
+    } else { // ASCII STL
+      const nums = new TextDecoder().decode(buf).match(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g).flatMap((l) => l.split(/\s+/).slice(1).map(Number));
+      pos = new Float32Array(nums);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  async function showAtlas(on) {
+    layers.bone.visible = !on && $("l3d-bone").checked;
+    if (on && !atlas) {
+      $("gest").textContent = "Loading real bone model (750 KB)...";
+      const g = parseSTL(await fetch("/atlas/hand_bones.stl").then((r) => r.arrayBuffer()));
+      g.rotateX(Math.PI / 2); // BodyParts3D is z-up with the fingers pointing down
+      g.computeBoundingBox();
+      const box = g.boundingBox, size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+      const k = 1.75 / size.y; // as tall as our hand model
+      g.translate(-c.x, -c.y, -c.z); g.scale(k, k, k);
+      atlas = new THREE.Mesh(g, mat(COL.bone, { roughness: 0.6, side: THREE.DoubleSide }));
+      atlas.position.set(0, 0.6, 0);
+      atlas.userData = { id: "hand_bones", kind: "bone" };
+      root.add(atlas); pickables.push(atlas);
+      INFO.hand_bones = { name: "Bones of the hand (real model)", type: "bone", summary: "27 bones: 8 carpals, 5 metacarpals and 14 phalanges. This is a real scanned model from BodyParts3D.",
+        action: "Turn it and zoom in to see the joint surfaces.", clinical: "Count the carpals on this model: scaphoid, lunate, triquetrum, pisiform, trapezium, trapezoid, capitate, hamate." };
+      $("gest").textContent = "Real bones: BodyParts3D (DBCLS), CC BY-SA 2.1 Japan.";
+    }
+    if (atlas) atlas.visible = on;
+  }
+  $("atlas3d").onchange = (e) => showAtlas(e.target.checked).catch((err) => ($("gest").textContent = "Could not load the bone model: " + err.message));
+
   // layer toggles + x-ray
-  for (const k of Object.keys(layers)) $("l3d-" + k).onchange = (e) => (layers[k].visible = e.target.checked);
+  for (const k of Object.keys(layers)) $("l3d-" + k).onchange = (e) => (layers[k].visible = e.target.checked && !(k === "bone" && $("atlas3d").checked));
   $("xray").onchange = (e) => layers.bone.traverse((m) => m.material && (m.material.opacity = e.target.checked ? 0.35 : 1, m.material.depthWrite = !e.target.checked));
   $("reset3d").onclick = reset;
   $("spin3d").onchange = () => {};

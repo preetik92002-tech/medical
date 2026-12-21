@@ -8,6 +8,7 @@
 // or tap / hover it with the mouse. Closer hand = more labels.
 import { FINGERS, THUMB, flexion, Movement, poseHand, lerpPose, project, POSES, parts, hitTest, carpalCentre } from "./hand.js";
 import { startCamera as startCamera_, drawCoach, listCameras } from "./camera.js";
+import { plateFor } from "./atlas.js";
 
 export async function initLab({ state, paint, $ }) {
   const fetchJSON = (u) => fetch(u, { cache: "no-cache" }).then((r) => r.json());
@@ -96,6 +97,7 @@ export async function initLab({ state, paint, $ }) {
     add("p", "Action: " + info.action);
     add("p", "On ultrasound: " + info.ultrasound);
     add("p", info.clinical, "clin");
+    const fig = plateFor(pt.id); if (fig) c.appendChild(fig);
     c.hidden = false;
   }
 

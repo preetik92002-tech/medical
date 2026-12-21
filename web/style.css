@@ -232,3 +232,10 @@ main.wide .panel{border-left:0;background-image:none}
 #todaylist{margin:0;padding-left:20px;columns:2 180px}
 @media(max-width:560px){.bar{grid-template-columns:90px 1fr 48px}#card dl,#move dl{grid-template-columns:1fr}}
 #errbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:90vw;background:#7a2b2b;color:#fff;padding:8px 16px;border-radius:4px;z-index:20;cursor:pointer;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+
+/* ---- textbook plates (Gray's Anatomy) ---- */
+.plate-fig{margin:12px 0 4px;background:#fbf7ec;border:1px solid var(--edge);border-radius:3px;padding:8px;max-width:420px}
+.plate-fig img{display:block;width:100%;height:auto;cursor:zoom-in;mix-blend-mode:multiply}
+.plate-fig figcaption{font-size:12.5px;font-style:italic;color:#5a4a38;margin-top:6px}
+.plate-fig.big{position:fixed;inset:4vh 4vw;max-width:none;z-index:30;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.plate-fig.big img{width:auto;max-width:100%;max-height:84vh;margin:0 auto;cursor:zoom-out}

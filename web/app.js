@@ -46,6 +46,7 @@ function select(id) {
   row("On ultrasound", s.ultrasound.look); row("Echo", s.ultrasound.echo); row("Scanning tip", s.ultrasound.tip);
   c.appendChild(dl);
   if (s.clinical) add("p", s.clinical, "clin");
+  const fig = plateFor(id, true); if (fig) c.appendChild(fig); // the textbook plate
   seen("wrist:" + id, s.name);
   paint();
 }
@@ -134,7 +135,9 @@ function show3dCard(id, info, finger) {
   add("p", info.action && "Action: " + info.action);
   add("p", typeof info.ultrasound === "string" ? "On ultrasound: " + info.ultrasound : info.ultrasound?.look && "On ultrasound: " + info.ultrasound.look);
   add("p", info.clinical, "clin");
+  const fig = plateFor(id, !!info.ultrasound?.look); if (fig) c.appendChild(fig);
 }
+import { plateFor } from "./atlas.js";
 
 import { initTopics } from "./topics.js";
 import { seen, quiz as quizScore } from "./progress.js";

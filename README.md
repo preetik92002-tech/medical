@@ -34,6 +34,8 @@ Bend your finger in front of the webcam. MedSono measures the **MCP, PIP and DIP
 | **Full syllabus** | All 4 regions of first-year anatomy (upper limb, thorax, lower limb, abdomen and pelvis), with key points, clinical notes and viva flashcards |
 | **Ask anything** | A smart topic search that understands typos (`scaphiod`), short forms (`AIN`) and everyday words (`knuckle`) |
 | **3D Explore** | Turn, zoom and take apart a 3D hand and wrist with mouse, touch or **hand gestures**. Mirror mode copies your hand live. |
+| **Textbook plates** | Every card shows the real Gray's Anatomy plate, with the chosen bone in yellow. Wrist parts show the carpal tunnel section. |
+| **Real 3D bones** | Switch on *Real bones* in 3D to see a scanned BodyParts3D hand skeleton |
 | **Camera coach** | Checks light, distance, framing, palm angle and shake, and tells you how to fix each one |
 | **Progress** | Parts explored, chapters mastered, daily streak. Saved only in your browser. |
 | **Quiz** | "Which structure looks like this on ultrasound?" |
@@ -123,5 +125,6 @@ All anatomy lives in `app/data/structures.json`. Adding a part needs no code cha
 
 Code: [MIT](LICENSE) © 2026 Preeti.
 Hand-tracking runtime and model in `web/vendor/`: Google MediaPipe, Apache 2.0. 3D engine: three.js, MIT ([notice](web/vendor/NOTICE.md)).
+Textbook plates in `web/atlas/`: Gray's Anatomy (1918), public domain. Real 3D bones: BodyParts3D © DBCLS, CC BY-SA 2.1 JP, shipped unchanged ([credits](web/atlas/CREDITS.md)).
 Syllabus order follows the standard Indian MBBS first-year anatomy course. All notes are written for this project.
 Anatomy text: written for this project, based on Gray's Anatomy (1918, public domain) and OpenStax A&P (CC BY 4.0).
