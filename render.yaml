@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: medsono
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
