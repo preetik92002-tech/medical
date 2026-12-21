@@ -40,13 +40,13 @@ function select(id) {
   const add = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; c.appendChild(n); return n; };
   add("span", s.type, "badge " + s.type);
   add("h2", s.name);
-  add("p", s.summary);
+  add("p", s.summary, "sum");
   const dl = document.createElement("dl");
   const row = (k, v) => { if (!v) return; const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); };
   row("Origin", s.origin); row("Insertion", s.insertion); row("Nerve supply", s.innervation); row("Action", s.action);
   row("On ultrasound", s.ultrasound.look); row("Echo", s.ultrasound.echo); row("Scanning tip", s.ultrasound.tip);
   c.appendChild(dl);
-  if (s.clinical) add("p", "Clinical: " + s.clinical, "clin");
+  if (s.clinical) add("p", s.clinical, "clin");
   paint();
 }
 
@@ -91,6 +91,15 @@ function heartbeat() {
   };
   requestAnimationFrame(tick);
 }
+
+// ------------------------------------------------------------------ colour theme (saved in this browser)
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("medsono-theme", t);
+  document.querySelectorAll(".themes button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+}
+document.querySelectorAll(".themes button").forEach((b) => (b.onclick = () => setTheme(b.dataset.t)));
+setTheme(new URLSearchParams(location.search).get("theme") || localStorage.getItem("medsono-theme") || "night");
 
 // ------------------------------------------------------------------ tabs
 document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => {
@@ -180,9 +189,10 @@ function drawHand(g, P, w, h, joints) {
 function drawChart() {
   const c = $("chart"), g = c.getContext("2d"), W = c.width, H = c.height;
   g.clearRect(0, 0, W, H);
-  g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 1;
-  for (let a = 0; a <= 100; a += 25) { const y = H - (a / 110) * H; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-  const col = { mcp: "#e9e9e9", pip: "#ffcf5a", dip: "#ff7a9a" };
+  g.strokeStyle = "rgba(90,74,56,.18)"; g.lineWidth = 1; g.font = "italic 12px Georgia, serif"; g.fillStyle = "#8a7a62";
+  for (let a = 0; a <= 100; a += 25) { const y = H - (a / 110) * H; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillText(a + "°", 4, y - 3); }
+  const css = getComputedStyle(document.documentElement); // follow the theme colours
+  const col = { mcp: css.getPropertyValue("--ink"), pip: css.getPropertyValue("--gold"), dip: css.getPropertyValue("--red") };
   for (const k of ["mcp", "pip", "dip"]) {
     g.strokeStyle = col[k]; g.lineWidth = 2; g.beginPath();
     hist[k].forEach((v, i) => { const x = (i / (HMAX - 1)) * W, y = H - (v / 110) * H; i ? g.lineTo(x, y) : g.moveTo(x, y); });

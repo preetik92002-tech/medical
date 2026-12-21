@@ -5,23 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MedSono - Ultrasound anatomy + live hand angles</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo" aria-hidden="true"></span><h1>MedSono</h1><small>Wrist ultrasound anatomy · live hand tracking</small></div>
+  <div class="brand">
+    <img src="logo.svg" alt="">
+    <div><h1>MedSono</h1><span class="sub">An atlas of the wrist, in sound and motion</span></div>
+    <div class="ed">Chapter I · The Wrist<br>Study edition
+      <div class="themes" aria-label="Colour theme">Theme
+        <button data-t="paper" title="Paper"></button><button data-t="night" title="Night"></button>
+        <button data-t="white" title="White"></button><button data-t="sage" title="Sage"></button>
+      </div>
+    </div>
+  </div>
   <p class="warn">For study only. Not for diagnosis or patient care. Draft content, not yet reviewed by a clinician.</p>
 </header>
 
 <main>
   <section class="views">
     <figure class="view">
-      <figcaption><span>Body map <em>· transverse, distal forearm</em></span></figcaption>
+      <figcaption><span><b>Fig. 1.</b> <em>Transverse section, distal forearm</em></span></figcaption>
       <svg id="anat" viewBox="0 0 100 90" role="img" aria-label="Wrist cross-section diagram"></svg>
     </figure>
     <figure class="view us-view">
       <figcaption>
-        <span>Ultrasound <em>· linear probe, short axis</em></span>
+        <span><b>Fig. 2.</b> <em>The same level on ultrasound</em></span>
         <span class="toggles">
           <label><input type="checkbox" id="labels" checked> Labels</label>
           <label><input type="checkbox" id="doppler"> Doppler</label>
@@ -57,6 +67,7 @@
         <select id="finger" aria-label="Finger"><option>index</option><option>middle</option><option>ring</option><option>pinky</option></select>
       </div>
       <div class="cam"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+      <p class="plate"><b>Fig. 3.</b> Your hand, live. Gold dots mark the joints being measured.</p>
       <div id="bars">
         <div class="bar mcp"><span>MCP <em>knuckle</em></span><i><b id="b-mcp"></b></i><output id="v-mcp">0</output>°</div>
         <div class="bar pip"><span>PIP <em>middle</em></span><i><b id="b-pip"></b></i><output id="v-pip">0</output>°</div>
