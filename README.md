@@ -7,7 +7,7 @@
 Bend your finger in front of the webcam. MedSono measures the MCP, PIP and DIP angles live. The tendon doing the work lights up on both the body map and the ultrasound view.
 
 <!-- Add after recording: -->
-<!-- ![Main screen](docs/media/main.png) -->
+![Main screen](docs/media/main.png)
 <!-- ![Hand lab](docs/media/hand-lab.gif) -->
 
 ## Features
