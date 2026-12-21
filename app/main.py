@@ -1,7 +1,14 @@
 """MedSono API: anatomy facts + hand angle analysis. Run: uvicorn app.main:app"""
 import json
+import mimetypes
 import random
 from pathlib import Path
+
+# Windows may not know these types. The browser refuses a module or wasm with the wrong type.
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("application/wasm", ".wasm")
+mimetypes.add_type("application/octet-stream", ".task")
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,6 +34,19 @@ app = FastAPI(
 app.add_middleware(GZipMiddleware, minimum_size=500)
 # Read-only public API, so any website may call it.
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    resp = await call_next(request)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=()"
+    if request.url.path.startswith("/vendor/"):
+        resp.headers["Cache-Control"] = "public, max-age=604800"  # big model files: cache 7 days
+    else:
+        resp.headers["Cache-Control"] = "no-cache"  # always check for a newer page/script
+    return resp
 
 
 @app.get("/health", tags=["system"])

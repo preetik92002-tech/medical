@@ -1,37 +1,49 @@
+<div align="center">
+
 # MedSono
 
-**Wrist ultrasound anatomy + live finger joint angles, in one browser tab.** Built for MBBS students.
+**Wrist ultrasound anatomy and live finger joint angles, in one browser tab.**
 
-> For study only. Not for diagnosis or patient care. The content is a draft and still needs review by a clinician.
+Built for MBBS students. Free, open source, and fully self-hosted.
 
-Bend your finger in front of the webcam. MedSono measures the MCP, PIP and DIP angles live. The tendon doing the work lights up on both the body map and the ultrasound view.
+![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?logo=fastapi&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
+![No tracking](https://img.shields.io/badge/external%20calls-none-blue)
 
-<!-- Add after recording: -->
-![Main screen](docs/media/main.png)
-<!-- ![Hand lab](docs/media/hand-lab.gif) -->
+![MedSono main screen](docs/media/main.png)
 
-## Features
+</div>
 
-| Feature | What you get |
+> **For study only.** Not for diagnosis or patient care. Content is a draft until a clinician reviews it.
+
+## What it does
+
+Bend your finger in front of the webcam. MedSono measures the **MCP, PIP and DIP** joint angles live. The tendon doing the work lights up on both the **body map** and the **ultrasound view**.
+
+| | |
 |---|---|
-| Synced views | Click a shape on the body map or the ultrasound. Both views highlight it. |
-| Learn cards | Origin, insertion, nerve, action, ultrasound look, scanning tip, clinical note |
-| Hand lab | Webcam hand tracking, live joint angles, a PIP graph, tendons that light up |
-| Quiz | "Which structure looks like this on ultrasound?" |
-| Public API | JSON API with auto docs at `/docs` |
-| Privacy | Hand tracking runs in your browser. The video is never uploaded. |
+| **Synced views** | Click a part on the body map or the ultrasound. Both views highlight it. |
+| **Realistic scan** | Live speckle, depth fade, bone shadow, tendon fibres, honeycomb nerves, pulsing arteries, Doppler |
+| **Learn cards** | Origin, insertion, nerve supply, action, ultrasound look, scanning tip, clinical note |
+| **Hand lab** | Webcam hand tracking, joint angles, a 3-line angle graph, tendons that slide and glow |
+| **Demo mode** | A drawn hand bends by itself. Works with no camera. |
+| **Quiz** | "Which structure looks like this on ultrasound?" |
+| **Public API** | JSON API with live docs at `/docs` |
+| **Private** | The hand model runs in the browser. Video never leaves the device. |
 
-## Run it on your computer
+![Hand lab](docs/media/hand-lab.png)
+
+## Quick start
 
 ```powershell
-cd medsono
 python -m venv .venv
-.\.venv\Scripts\activate
+.\.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000 for the app, or http://127.0.0.1:8000/docs for the API.
+Open <http://127.0.0.1:8000> for the app, or <http://127.0.0.1:8000/docs> for the API.
 
 ## API
 
@@ -39,7 +51,7 @@ Open http://127.0.0.1:8000 for the app, or http://127.0.0.1:8000/docs for the AP
 |---|---|---|
 | GET | `/health` | `{"status":"ok"}` |
 | GET | `/api/meta` | region, sources, disclaimer |
-| GET | `/api/structures?type=nerve` | list (filter: bone, tendon, nerve, artery) |
+| GET | `/api/structures?type=nerve` | list (bone, tendon, nerve, artery) |
 | GET | `/api/structures/{id}` | full card, e.g. `median_nerve` |
 | GET | `/api/search?q=carpal` | matches |
 | GET | `/api/quiz?n=5` | quiz questions |
@@ -50,43 +62,30 @@ Open http://127.0.0.1:8000 for the app, or http://127.0.0.1:8000/docs for the AP
 curl https://YOUR-APP.onrender.com/api/structures/median_nerve
 ```
 
-## Folders
+## Deploy
 
-```
-medsono/
-  app/
-    main.py              API routes
-    angles.py            joint angle math
-    data/structures.json anatomy content (edit here, no code needed)
-  web/                   the page (HTML, CSS, JS, no build step)
-  tests/test_api.py      tests
-  docs/                  screenshots, video, ChatGPT explainer prompt
-  Dockerfile, render.yaml  live deploy
-  STORY.md               build diary
+**Render (free):** push to GitHub, choose New -> Blueprint, and pick the repo. `render.yaml` does the rest.
+
+**Docker, anywhere:**
+
+```bash
+docker build -t medsono .
+docker run -p 8000:8000 medsono
 ```
 
 ## Tests
 
-```powershell
+```bash
 pip install pytest httpx
 python -m pytest -q
 ```
 
-## Put it live (free)
+## Contributing content
 
-1. Push this repo to your own GitHub account.
-2. On [Render](https://render.com), choose New -> Blueprint, then pick the repo. Render reads `render.yaml`.
-3. Wait for the build. Your app goes live at `https://medsono-xxxx.onrender.com`.
+All anatomy lives in `app/data/structures.json`. Adding a part needs no code change. Please cite an open source for every fact.
 
-On the free plan, the app sleeps when idle. The first visit after that takes about 30 seconds.
+## License
 
-## Add content
-
-Add an entry to `app/data/structures.json`. `pos` is its place on the 100x90 drawing. Tests check that the data still loads.
-
-## Sources and credits
-
-- Gray's Anatomy, 20th ed. (1918), public domain
-- OpenStax Anatomy & Physiology, CC BY 4.0
-- Google MediaPipe Hand Landmarker, Apache 2.0
-- Inspired by SonoAnatomica and med.nexframe.de. No code or images were copied.
+Code: [MIT](LICENSE) © 2026 Preeti.
+Hand-tracking runtime and model in `web/vendor/`: Google MediaPipe, Apache 2.0 ([notice](web/vendor/NOTICE.md)).
+Anatomy text: written for this project, based on Gray's Anatomy (1918, public domain) and OpenStax A&P (CC BY 4.0).

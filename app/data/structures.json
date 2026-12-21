@@ -22,7 +22,7 @@
       "pos": {"x": 80, "y": 64, "rx": 9, "ry": 7}
     },
     {
-      "id": "fcr", "name": "Flexor carpi radialis (FCR) tendon", "type": "tendon", "side": "lateral",
+      "id": "fcr", "label": "above", "name": "Flexor carpi radialis (FCR) tendon", "type": "tendon", "side": "lateral",
       "summary": "Tendon that runs to the base of the 2nd and 3rd metacarpal bones. It passes in its own tunnel, not through the carpal tunnel.",
       "origin": "Medial epicondyle of the humerus (common flexor tendon)",
       "insertion": "Base of the 2nd metacarpal (and a slip to the 3rd)",
@@ -33,7 +33,7 @@
       "pos": {"x": 36, "y": 30, "rx": 8, "ry": 5}
     },
     {
-      "id": "radial_artery", "name": "Radial artery", "type": "artery", "side": "lateral",
+      "id": "radial_artery", "label": "below", "name": "Radial artery", "type": "artery", "side": "lateral",
       "summary": "Main artery on the thumb side of the forearm. You can feel the pulse here.",
       "action": "Supplies blood to the lateral forearm and hand.",
       "ultrasound": {"look": "Round, black (no echo) tube that pulses. Colour Doppler shows flow.", "echo": "anechoic, pulsatile", "tip": "Press lightly. If it flattens easily, it is a vein, not the artery."},
@@ -41,7 +41,7 @@
       "pos": {"x": 25, "y": 32, "rx": 4, "ry": 4}
     },
     {
-      "id": "palmaris_longus", "name": "Palmaris longus tendon", "type": "tendon", "side": "central",
+      "id": "palmaris_longus", "label": "above", "name": "Palmaris longus tendon", "type": "tendon", "side": "central",
       "summary": "Thin tendon in the middle of the front of the wrist. It is missing in about 15% of people.",
       "origin": "Medial epicondyle of the humerus",
       "insertion": "Flexor retinaculum and palmar aponeurosis",
@@ -61,7 +61,7 @@
       "pos": {"x": 52, "y": 38, "rx": 8, "ry": 4.5}
     },
     {
-      "id": "fds", "name": "Flexor digitorum superficialis (FDS) tendons", "type": "tendon", "side": "central",
+      "id": "fds", "label": "left", "name": "Flexor digitorum superficialis (FDS) tendons", "type": "tendon", "side": "central",
       "summary": "Four tendons that bend the middle joint of each finger.",
       "origin": "Medial epicondyle, coronoid process, and radius",
       "insertion": "Sides of the middle phalanx of fingers 2 to 5",
@@ -83,7 +83,7 @@
       "pos": {"x": 52, "y": 64, "rx": 16, "ry": 5}
     },
     {
-      "id": "ulnar_nerve", "name": "Ulnar nerve", "type": "nerve", "side": "medial",
+      "id": "ulnar_nerve", "label": "below", "name": "Ulnar nerve", "type": "nerve", "side": "medial",
       "summary": "Nerve on the little-finger side. It gives feeling to the little finger and half the ring finger.",
       "innervation": "Most small hand muscles, and skin of the medial 1.5 fingers.",
       "action": "Spreads and closes the fingers. Gives grip strength.",
@@ -92,7 +92,7 @@
       "pos": {"x": 72, "y": 40, "rx": 5, "ry": 4}
     },
     {
-      "id": "ulnar_artery", "name": "Ulnar artery", "type": "artery", "side": "medial",
+      "id": "ulnar_artery", "label": "above", "name": "Ulnar artery", "type": "artery", "side": "medial",
       "summary": "Artery on the little-finger side. Joins the radial artery to make the palmar arches.",
       "action": "Supplies blood to the medial forearm and hand.",
       "ultrasound": {"look": "Round black pulsing tube, next to the ulnar nerve.", "echo": "anechoic, pulsatile", "tip": "Use colour Doppler to confirm."},
@@ -101,7 +101,7 @@
     }
   ],
   "muscle_rules": [
-    {"muscle": "FDS tendons", "id": "fds", "joint": "pip", "min_flexion": 25, "why": "The PIP joint is bending."},
+    {"muscle": "FDS tendons", "id": "fds", "label": "left", "joint": "pip", "min_flexion": 25, "why": "The PIP joint is bending."},
     {"muscle": "FDP tendons", "id": "fdp", "joint": "dip", "min_flexion": 20, "why": "The fingertip joint is bending."},
     {"muscle": "Lumbricals and interossei (not shown in this slice)", "id": "intrinsics", "joint": "mcp", "min_flexion": 25, "why": "The knuckle is bending."}
   ]

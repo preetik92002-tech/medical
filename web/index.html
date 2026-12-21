@@ -4,25 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MedSono - Ultrasound anatomy + live hand angles</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>MedSono <small>wrist ultrasound anatomy + live hand tracking</small></h1>
-  <p class="warn">For study only. Not for diagnosis or patient care. Draft content, not yet clinician reviewed.</p>
+  <div class="brand"><span class="logo" aria-hidden="true"></span><h1>MedSono</h1><small>Wrist ultrasound anatomy · live hand tracking</small></div>
+  <p class="warn">For study only. Not for diagnosis or patient care. Draft content, not yet reviewed by a clinician.</p>
 </header>
 
 <main>
   <section class="views">
-    <figure>
-      <figcaption>Body map (cross-section)</figcaption>
+    <figure class="view">
+      <figcaption><span>Body map <em>· transverse, distal forearm</em></span></figcaption>
       <svg id="anat" viewBox="0 0 100 90" role="img" aria-label="Wrist cross-section diagram"></svg>
     </figure>
-    <figure>
-      <figcaption>Ultrasound style view <label><input type="checkbox" id="labels" checked> labels</label></figcaption>
+    <figure class="view us-view">
+      <figcaption>
+        <span>Ultrasound <em>· linear probe, short axis</em></span>
+        <span class="toggles">
+          <label><input type="checkbox" id="labels" checked> Labels</label>
+          <label><input type="checkbox" id="doppler"> Doppler</label>
+          <label><input type="checkbox" id="focus" checked> Focus</label>
+        </span>
+      </figcaption>
       <svg id="us" viewBox="0 0 100 90" role="img" aria-label="Ultrasound style view"></svg>
     </figure>
-    <p class="hint">Click any shape. Both views stay in sync.</p>
+    <p class="hint">Click or tab to any part. Both views stay in sync.</p>
+    <div class="legend">
+      <span class="bone">Bone</span><span class="tendon">Tendon</span><span class="nerve">Nerve</span><span class="artery">Artery</span>
+    </div>
   </section>
 
   <section class="panel">
@@ -35,35 +46,37 @@
     <div id="info" class="pane on">
       <input id="q" type="search" placeholder="Search: nerve, carpal, flexes...">
       <ul id="list"></ul>
-      <article id="card"><p>Pick a structure.</p></article>
+      <article id="card" class="in"><p>Pick a structure.</p></article>
     </div>
 
     <div id="hand" class="pane">
-      <p>Hold one hand in front of the camera. The video never leaves your computer.</p>
       <div class="row">
-        <button id="start">Start camera</button>
-        <select id="finger"><option>index</option><option>middle</option><option>ring</option><option>pinky</option></select>
+        <button id="start" class="primary">Start camera</button>
+        <button id="demo">Demo mode</button>
+        <button id="stop">Stop</button>
+        <select id="finger" aria-label="Finger"><option>index</option><option>middle</option><option>ring</option><option>pinky</option></select>
       </div>
       <div class="cam"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
       <div id="bars">
-        <label>MCP (knuckle) <meter id="m-mcp" min="0" max="100" value="0"></meter> <b id="v-mcp">0</b>&deg;</label>
-        <label>PIP (middle) <meter id="m-pip" min="0" max="110" value="0"></meter> <b id="v-pip">0</b>&deg;</label>
-        <label>DIP (tip) <meter id="m-dip" min="0" max="90" value="0"></meter> <b id="v-dip">0</b>&deg;</label>
+        <div class="bar mcp"><span>MCP <em>knuckle</em></span><i><b id="b-mcp"></b></i><output id="v-mcp">0</output>°</div>
+        <div class="bar pip"><span>PIP <em>middle</em></span><i><b id="b-pip"></b></i><output id="v-pip">0</output>°</div>
+        <div class="bar dip"><span>DIP <em>tip</em></span><i><b id="b-dip"></b></i><output id="v-dip">0</output>°</div>
       </div>
-      <canvas id="chart" width="320" height="80"></canvas>
-      <p id="working">Bend your finger. Working tendons light up in both views.</p>
+      <canvas id="chart" width="640" height="140" aria-label="Joint angles over time"></canvas>
+      <p id="working" aria-live="polite">Start the camera or the demo.</p>
       <p id="status"></p>
     </div>
 
     <div id="quiz" class="pane">
-      <button id="newquiz">New quiz</button>
+      <button id="newquiz" class="primary">New quiz</button>
       <div id="qbox"></div>
     </div>
   </section>
 </main>
+<div id="tip" hidden></div>
 
 <footer>
-  <a href="/docs">API docs</a> &middot; Content: Gray's Anatomy (public domain), OpenStax (CC BY 4.0) &middot; Hand tracking: Google MediaPipe
+  <a href="/docs">API docs</a> · Content: Gray's Anatomy (public domain), OpenStax (CC BY 4.0) · Hand model: MediaPipe (Apache 2.0), hosted on this server
 </footer>
 <script type="module" src="app.js"></script>
 </body>
