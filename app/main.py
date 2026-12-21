@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from .angles import FINGERS, active_structures, finger_angles
 from .movement import MovementModel
+from .search import build_index, search as topic_search
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT.parent / "web"
@@ -26,6 +27,8 @@ DATA = json.loads((ROOT / "data" / "structures.json").read_text(encoding="utf-8"
 BY_ID = {s["id"]: s for s in DATA["structures"]}
 HAND = json.loads((ROOT / "data" / "hand.json").read_text(encoding="utf-8"))
 MODEL = MovementModel()  # our own trained net, see ml/train.py
+CURRICULUM = json.loads((ROOT / "data" / "curriculum.json").read_text(encoding="utf-8"))
+INDEX = build_index(DATA["structures"], HAND, CURRICULUM)
 
 DISCLAIMER = "For study only. Not for diagnosis or patient care."
 
@@ -91,6 +94,27 @@ def search(q: str = Query(..., min_length=2, max_length=60)):
     q = q.lower()
     hits = [s for s in DATA["structures"] if q in json.dumps(s).lower()]
     return [{"id": s["id"], "name": s["name"], "type": s["type"]} for s in hits]
+
+
+@app.get("/api/topics", tags=["topics"])
+def topics():
+    """The whole syllabus: regions -> chapters -> key points, clinical note, viva questions."""
+    return CURRICULUM
+
+
+@app.get("/api/topics/{cid}", tags=["topics"])
+def topic(cid: str):
+    for r in CURRICULUM["regions"]:
+        for c in r["chapters"]:
+            if c["id"] == cid:
+                return {**c, "region": r["name"]}
+    raise HTTPException(404, "Unknown chapter id")
+
+
+@app.get("/api/ask", tags=["topics"])
+def ask(q: str = Query(..., min_length=2, max_length=80, description="any topic, e.g. 'scaphoid', 'OK sign', 'foot drop'")):
+    """Smart search over the syllabus, wrist structures, hand bones and movements. Typos are fine."""
+    return {"query": q, "results": topic_search(INDEX, q)}
 
 
 @app.get("/api/quiz", tags=["quiz"])
