@@ -1,0 +1,101 @@
+"""MedSono API: anatomy facts + hand angle analysis. Run: uvicorn app.main:app"""
+import json
+import random
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from .angles import FINGERS, active_structures, finger_angles
+
+ROOT = Path(__file__).resolve().parent
+WEB = ROOT.parent / "web"
+DATA = json.loads((ROOT / "data" / "structures.json").read_text(encoding="utf-8"))
+BY_ID = {s["id"]: s for s in DATA["structures"]}
+
+DISCLAIMER = "For study only. Not for diagnosis or patient care."
+
+app = FastAPI(
+    title="MedSono API",
+    version="0.1.0",
+    description="Ultrasound anatomy of the wrist and live finger joint angles. " + DISCLAIMER,
+)
+app.add_middleware(GZipMiddleware, minimum_size=500)
+# Read-only public API, so any website may call it.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+@app.get("/health", tags=["system"])
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/api/meta", tags=["anatomy"])
+def meta():
+    return {**DATA["meta"], "disclaimer": DISCLAIMER, "count": len(DATA["structures"])}
+
+
+@app.get("/api/structures", tags=["anatomy"])
+def list_structures(type: str | None = Query(None, description="bone, tendon, nerve or artery")):
+    items = DATA["structures"]
+    if type:
+        items = [s for s in items if s["type"] == type.lower()]
+    return [{k: s[k] for k in ("id", "name", "type", "side")} for s in items]
+
+
+@app.get("/api/structures/{sid}", tags=["anatomy"])
+def get_structure(sid: str):
+    if sid not in BY_ID:
+        raise HTTPException(404, "Unknown structure id")
+    return BY_ID[sid]
+
+
+@app.get("/api/search", tags=["anatomy"])
+def search(q: str = Query(..., min_length=2, max_length=60)):
+    q = q.lower()
+    hits = [s for s in DATA["structures"] if q in json.dumps(s).lower()]
+    return [{"id": s["id"], "name": s["name"], "type": s["type"]} for s in hits]
+
+
+@app.get("/api/quiz", tags=["quiz"])
+def quiz(n: int = Query(5, ge=1, le=10)):
+    """Questions like: 'On ultrasound, which structure looks like this?'"""
+    pool = DATA["structures"]
+    out = []
+    for s in random.sample(pool, min(n, len(pool))):
+        wrong = random.sample([x for x in pool if x["id"] != s["id"]], 3)
+        options = [s["name"]] + [w["name"] for w in wrong]
+        random.shuffle(options)
+        out.append({"id": s["id"], "question": "On ultrasound: " + s["ultrasound"]["look"], "options": options, "answer": s["name"]})
+    return out
+
+
+class HandInput(BaseModel):
+    finger: str = Field("index", description="index, middle, ring or pinky")
+    landmarks: list[list[float]] = Field(..., min_length=21, max_length=21, description="21 points [x,y,z] from MediaPipe")
+
+
+@app.post("/api/hand/analyze", tags=["hand"])
+def analyze(body: HandInput):
+    if body.finger not in FINGERS:
+        raise HTTPException(422, f"finger must be one of {sorted(FINGERS)}")
+    if any(len(p) != 3 for p in body.landmarks):
+        raise HTTPException(422, "each landmark needs [x, y, z]")
+    try:
+        angles = finger_angles(body.landmarks, body.finger)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    active = active_structures(angles, DATA["muscle_rules"])
+    return {"finger": body.finger, "flexion_deg": angles, "active": active, "disclaimer": DISCLAIMER}
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(WEB / "index.html")
+
+
+app.mount("/", StaticFiles(directory=WEB), name="web")

@@ -1,0 +1,108 @@
+{
+  "meta": {
+    "region": "Distal forearm / wrist, transverse (short-axis) view, palmar side up",
+    "status": "DRAFT - written for study. Must be reviewed by a qualified anatomist or clinician before real use.",
+    "sources": ["Gray's Anatomy (1918, public domain)", "OpenStax Anatomy & Physiology (CC BY 4.0)"]
+  },
+  "structures": [
+    {
+      "id": "radius", "name": "Radius", "type": "bone", "side": "lateral",
+      "summary": "Lateral forearm bone. Forms most of the wrist joint with the carpal bones.",
+      "action": "Supports the hand and rotates in pronation and supination.",
+      "ultrasound": {"look": "Bright curved line (cortex) with a dark shadow behind it.", "echo": "hyperechoic with acoustic shadow", "tip": "Use it as your landmark. Slide the probe until the radius is on the screen's left."},
+      "clinical": "Distal radius fracture (Colles) is very common after a fall on an outstretched hand.",
+      "pos": {"x": 22, "y": 62, "rx": 13, "ry": 8}
+    },
+    {
+      "id": "ulna", "name": "Ulna", "type": "bone", "side": "medial",
+      "summary": "Medial forearm bone. Its head sits at the wrist on the little-finger side.",
+      "action": "Stable pillar of the forearm. The radius turns around it.",
+      "ultrasound": {"look": "Small bright curved line with a dark shadow behind it.", "echo": "hyperechoic with acoustic shadow", "tip": "Smaller and rounder than the radius."},
+      "clinical": "Ulnar styloid fractures often go with distal radius fractures.",
+      "pos": {"x": 80, "y": 64, "rx": 9, "ry": 7}
+    },
+    {
+      "id": "fcr", "name": "Flexor carpi radialis (FCR) tendon", "type": "tendon", "side": "lateral",
+      "summary": "Tendon that runs to the base of the 2nd and 3rd metacarpal bones. It passes in its own tunnel, not through the carpal tunnel.",
+      "origin": "Medial epicondyle of the humerus (common flexor tendon)",
+      "insertion": "Base of the 2nd metacarpal (and a slip to the 3rd)",
+      "innervation": "Median nerve",
+      "action": "Flexes the wrist and bends it toward the thumb side.",
+      "ultrasound": {"look": "Oval, bright, striped (fibrillar) shape.", "echo": "hyperechoic, fibrillar", "tip": "The radial artery lies just lateral to it. Use FCR to find the median nerve, which sits medial to it."},
+      "clinical": "Landmark for the radial pulse and for wrist injections.",
+      "pos": {"x": 36, "y": 30, "rx": 8, "ry": 5}
+    },
+    {
+      "id": "radial_artery", "name": "Radial artery", "type": "artery", "side": "lateral",
+      "summary": "Main artery on the thumb side of the forearm. You can feel the pulse here.",
+      "action": "Supplies blood to the lateral forearm and hand.",
+      "ultrasound": {"look": "Round, black (no echo) tube that pulses. Colour Doppler shows flow.", "echo": "anechoic, pulsatile", "tip": "Press lightly. If it flattens easily, it is a vein, not the artery."},
+      "clinical": "Common site for the pulse check and for arterial blood gas sampling.",
+      "pos": {"x": 25, "y": 32, "rx": 4, "ry": 4}
+    },
+    {
+      "id": "palmaris_longus", "name": "Palmaris longus tendon", "type": "tendon", "side": "central",
+      "summary": "Thin tendon in the middle of the front of the wrist. It is missing in about 15% of people.",
+      "origin": "Medial epicondyle of the humerus",
+      "insertion": "Flexor retinaculum and palmar aponeurosis",
+      "innervation": "Median nerve",
+      "action": "Weakly flexes the wrist and tightens the palm skin.",
+      "ultrasound": {"look": "Thin bright oval just above (superficial to) the median nerve.", "echo": "hyperechoic, fibrillar", "tip": "Its absence is normal. Do not mistake that for an injury."},
+      "clinical": "Often used as a graft in tendon surgery.",
+      "pos": {"x": 50, "y": 24, "rx": 6, "ry": 3.5}
+    },
+    {
+      "id": "median_nerve", "name": "Median nerve", "type": "nerve", "side": "central",
+      "summary": "Nerve that runs through the carpal tunnel to the thumb, index, middle and half of the ring finger.",
+      "innervation": "Supplies the thumb-side hand muscles and skin of the lateral 3.5 fingers.",
+      "action": "Sends feeling from the palm side of the lateral 3.5 fingers and drives thumb movement.",
+      "ultrasound": {"look": "Oval with a honeycomb look: small dark dots in a bright frame.", "echo": "mixed, honeycomb (fascicular)", "tip": "Tilt the probe. A tendon turns dark when tilted (anisotropy). A nerve stays about the same."},
+      "clinical": "Squeezed in carpal tunnel syndrome. It then looks swollen and flat.",
+      "pos": {"x": 52, "y": 38, "rx": 8, "ry": 4.5}
+    },
+    {
+      "id": "fds", "name": "Flexor digitorum superficialis (FDS) tendons", "type": "tendon", "side": "central",
+      "summary": "Four tendons that bend the middle joint of each finger.",
+      "origin": "Medial epicondyle, coronoid process, and radius",
+      "insertion": "Sides of the middle phalanx of fingers 2 to 5",
+      "innervation": "Median nerve",
+      "action": "Bends the PIP joint (the middle knuckle of the finger).",
+      "ultrasound": {"look": "Row of bright ovals, in two layers, below the median nerve.", "echo": "hyperechoic, fibrillar", "tip": "Ask the person to wiggle their fingers. The tendons slide."},
+      "clinical": "Cut by deep wrist wounds. The finger cannot bend at the PIP joint.",
+      "pos": {"x": 52, "y": 52, "rx": 18, "ry": 6}
+    },
+    {
+      "id": "fdp", "name": "Flexor digitorum profundus (FDP) tendons", "type": "tendon", "side": "central",
+      "summary": "Four deep tendons that bend the fingertip joint.",
+      "origin": "Upper ulna and interosseous membrane",
+      "insertion": "Base of the distal phalanx of fingers 2 to 5",
+      "innervation": "Lateral half by the anterior interosseous nerve (median). Medial half by the ulnar nerve.",
+      "action": "Bends the DIP joint (the last joint of the finger).",
+      "ultrasound": {"look": "Bright ovals deep to the FDS layer, on top of the radius and ulna.", "echo": "hyperechoic, fibrillar", "tip": "Have the person bend only the fingertip. You will see just these tendons move."},
+      "clinical": "Jersey finger: the tendon tears off at the fingertip.",
+      "pos": {"x": 52, "y": 64, "rx": 16, "ry": 5}
+    },
+    {
+      "id": "ulnar_nerve", "name": "Ulnar nerve", "type": "nerve", "side": "medial",
+      "summary": "Nerve on the little-finger side. It gives feeling to the little finger and half the ring finger.",
+      "innervation": "Most small hand muscles, and skin of the medial 1.5 fingers.",
+      "action": "Spreads and closes the fingers. Gives grip strength.",
+      "ultrasound": {"look": "Small honeycomb oval beside the ulnar artery.", "echo": "mixed, honeycomb (fascicular)", "tip": "Find the ulnar artery first. The nerve sits on its medial side."},
+      "clinical": "Compressed in Guyon canal. This causes numb little and ring fingers.",
+      "pos": {"x": 72, "y": 40, "rx": 5, "ry": 4}
+    },
+    {
+      "id": "ulnar_artery", "name": "Ulnar artery", "type": "artery", "side": "medial",
+      "summary": "Artery on the little-finger side. Joins the radial artery to make the palmar arches.",
+      "action": "Supplies blood to the medial forearm and hand.",
+      "ultrasound": {"look": "Round black pulsing tube, next to the ulnar nerve.", "echo": "anechoic, pulsatile", "tip": "Use colour Doppler to confirm."},
+      "clinical": "The Allen test checks whether the ulnar artery can supply the hand alone.",
+      "pos": {"x": 65, "y": 40, "rx": 3.8, "ry": 3.8}
+    }
+  ],
+  "muscle_rules": [
+    {"muscle": "FDS tendons", "id": "fds", "joint": "pip", "min_flexion": 25, "why": "The PIP joint is bending."},
+    {"muscle": "FDP tendons", "id": "fdp", "joint": "dip", "min_flexion": 20, "why": "The fingertip joint is bending."},
+    {"muscle": "Lumbricals and interossei (not shown in this slice)", "id": "intrinsics", "joint": "mcp", "min_flexion": 25, "why": "The knuckle is bending."}
+  ]
+}
