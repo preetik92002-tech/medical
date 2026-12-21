@@ -18,11 +18,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .angles import FINGERS, active_structures, finger_angles
+from .movement import MovementModel
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT.parent / "web"
 DATA = json.loads((ROOT / "data" / "structures.json").read_text(encoding="utf-8"))
 BY_ID = {s["id"]: s for s in DATA["structures"]}
+HAND = json.loads((ROOT / "data" / "hand.json").read_text(encoding="utf-8"))
+MODEL = MovementModel()  # our own trained net, see ml/train.py
 
 DISCLAIMER = "For study only. Not for diagnosis or patient care."
 
@@ -60,10 +63,13 @@ def meta():
 
 
 @app.get("/api/structures", tags=["anatomy"])
-def list_structures(type: str | None = Query(None, description="bone, tendon, nerve or artery")):
+def list_structures(type: str | None = Query(None, description="bone, tendon, nerve or artery"),
+                    full: bool = Query(False, description="return every field, not just the summary")):
     items = DATA["structures"]
     if type:
         items = [s for s in items if s["type"] == type.lower()]
+    if full:
+        return items
     return [{k: s[k] for k in ("id", "name", "type", "side")} for s in items]
 
 
@@ -116,7 +122,21 @@ def analyze(body: HandInput):
     except ValueError as e:
         raise HTTPException(422, str(e))
     active = active_structures(angles, DATA["muscle_rules"])
-    return {"finger": body.finger, "flexion_deg": angles, "active": active, "disclaimer": DISCLAIMER}
+    mv = MODEL.predict(body.landmarks)
+    return {"finger": body.finger, "flexion_deg": angles, "active": active,
+            "movement": {**mv, **HAND["movements"][mv["movement"]]}, "disclaimer": DISCLAIMER}
+
+
+@app.get("/api/hand/parts", tags=["hand"])
+def hand_parts():
+    """Bones and joints of the hand, used by the live AR view."""
+    return HAND["parts"]
+
+
+@app.get("/api/movements", tags=["hand"])
+def movements():
+    """The movements our model knows, with the muscles and nerves behind each."""
+    return {"movements": HAND["movements"], "model": MODEL.meta}
 
 
 @app.get("/", include_in_schema=False)

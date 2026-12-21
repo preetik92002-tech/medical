@@ -66,8 +66,26 @@
         <button id="stop">Stop</button>
         <select id="finger" aria-label="Finger"><option>index</option><option>middle</option><option>ring</option><option>pinky</option></select>
       </div>
+      <div class="toggles ar">
+        <label><input type="checkbox" id="ar-bones" checked> Bones</label>
+        <label><input type="checkbox" id="ar-tendons" checked> Tendons</label>
+        <label><input type="checkbox" id="ar-labels" checked> Labels</label>
+        <span id="zoomhint"></span>
+      </div>
       <div class="cam"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
-      <p class="plate"><b>Fig. 3.</b> Your hand, live. Gold dots mark the joints being measured.</p>
+      <p class="plate"><b>Fig. 3.</b> Your own hand as the specimen. Point at a bone with your other index finger and hold, or tap it.</p>
+
+      <section id="move" aria-live="polite">
+        <div class="mv-head"><span class="badge">Movement · our model</span><strong id="mv-name">…</strong>
+          <span class="conf"><i><b id="mv-conf"></b></i><output id="mv-pct">0%</output></span></div>
+        <dl>
+          <dt>Muscles</dt><dd id="mv-muscles">-</dd>
+          <dt>Nerve</dt><dd id="mv-nerve">-</dd>
+          <dt>Why it matters</dt><dd id="mv-teach">-</dd>
+        </dl>
+        <p id="mv-clin" class="clin">Make a hook fist, tabletop, straight fist or full fist.</p>
+      </section>
+      <article id="partcard" hidden></article>
       <div id="bars">
         <div class="bar mcp"><span>MCP <em>knuckle</em></span><i><b id="b-mcp"></b></i><output id="v-mcp">0</output>°</div>
         <div class="bar pip"><span>PIP <em>middle</em></span><i><b id="b-pip"></b></i><output id="v-pip">0</output>°</div>
@@ -76,6 +94,7 @@
       <canvas id="chart" width="640" height="140" aria-label="Joint angles over time"></canvas>
       <p id="working" aria-live="polite">Start the camera or the demo.</p>
       <p id="status"></p>
+      <p id="modelinfo" class="plate"></p>
     </div>
 
     <div id="quiz" class="pane">
