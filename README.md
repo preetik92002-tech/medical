@@ -31,11 +31,18 @@ Bend your finger in front of the webcam. MedSono measures the **MCP, PIP and DIP
 | **Our own ML model** | A neural net trained from scratch names your movement and shows its muscles and nerve. It covers the 5 tendon-gliding positions plus point, pinch and spread. |
 | **Hand lab** | Joint angles, a 3-line angle graph, tendons that slide and glow on Fig. 1 + Fig. 2 |
 | **Demo mode** | A 3D hand runs through all 8 movements. Works with no camera. |
+| **Full syllabus** | All 4 regions of first-year anatomy (upper limb, thorax, lower limb, abdomen and pelvis), with key points, clinical notes and viva flashcards |
+| **Ask anything** | A smart topic search that understands typos (`scaphiod`), short forms (`AIN`) and everyday words (`knuckle`) |
+| **3D Explore** | Turn, zoom and take apart a 3D hand and wrist with mouse, touch or **hand gestures**. Mirror mode copies your hand live. |
+| **Camera coach** | Checks light, distance, framing, palm angle and shake, and tells you how to fix each one |
+| **Progress** | Parts explored, chapters mastered, daily streak. Saved only in your browser. |
 | **Quiz** | "Which structure looks like this on ultrasound?" |
 | **Public API** | JSON API with live docs at `/docs` |
 | **Private** | The hand model runs in the browser. Video never leaves the device. |
 
 ![Hand lab](docs/media/hand-lab.png)
+
+![3D Explore](docs/media/3d.png)
 
 ## Quick start
 
@@ -62,6 +69,11 @@ Open <http://127.0.0.1:8000> for the app, or <http://127.0.0.1:8000/docs> for th
 | POST | `/api/hand/analyze` | angles, working tendons and **movement** (our model) from 21 landmarks |
 | GET | `/api/hand/parts` | bones and joints of the hand |
 | GET | `/api/movements` | the 8 movements with muscles, nerve and clinical notes |
+| GET | `/api/topics` | the whole syllabus |
+| GET | `/api/topics/{id}` | one chapter, e.g. `ul_forearm_hand` |
+| GET | `/api/ask?q=OK sign` | smart search across everything |
+
+How to use each tab: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 ```bash
 curl https://YOUR-APP.onrender.com/api/structures/median_nerve
@@ -110,5 +122,6 @@ All anatomy lives in `app/data/structures.json`. Adding a part needs no code cha
 ## License
 
 Code: [MIT](LICENSE) © 2026 Preeti.
-Hand-tracking runtime and model in `web/vendor/`: Google MediaPipe, Apache 2.0 ([notice](web/vendor/NOTICE.md)).
+Hand-tracking runtime and model in `web/vendor/`: Google MediaPipe, Apache 2.0. 3D engine: three.js, MIT ([notice](web/vendor/NOTICE.md)).
+Syllabus order follows the standard Indian MBBS first-year anatomy course. All notes are written for this project.
 Anatomy text: written for this project, based on Gray's Anatomy (1918, public domain) and OpenStax A&P (CC BY 4.0).

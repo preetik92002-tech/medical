@@ -20,6 +20,7 @@
       </div>
     </div>
   </div>
+  <p id="prog" class="prog" aria-live="polite"></p>
   <p class="warn">For study only. Not for diagnosis or patient care. Draft content, not yet reviewed by a clinician.</p>
 </header>
 
@@ -49,9 +50,42 @@
   <section class="panel">
     <nav role="tablist">
       <button class="tab on" data-tab="info">Learn</button>
+      <button class="tab" data-tab="topics">Topics</button>
       <button class="tab" data-tab="hand">Hand lab</button>
+      <button class="tab" data-tab="x3d">3D</button>
       <button class="tab" data-tab="quiz">Quiz</button>
     </nav>
+
+    <div id="topics" class="pane">
+      <input id="ask" type="search" placeholder="Ask any topic: scaphoid, OK sign, foot drop, coronary..." aria-label="Ask a topic" autocomplete="off">
+      <ul id="answers"></ul>
+      <div id="regions" class="regions"></div>
+      <ol id="chapters" class="chapters"></ol>
+      <article id="chapter" hidden></article>
+      <aside id="today" hidden><h4>Today you learned</h4><ul id="todaylist"></ul></aside>
+    </div>
+
+    <div id="x3d" class="pane">
+      <div class="row">
+        <button id="cam3d" class="primary">Use hand gestures</button>
+        <button id="reset3d">Reset view</button>
+        <label class="chk"><input type="checkbox" id="mirror3d"> Mirror my hand</label>
+        <label class="chk"><input type="checkbox" id="spin3d"> Slow spin</label>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="l3d-bone" checked> Bones</label>
+        <label><input type="checkbox" id="l3d-tendon" checked> Tendons</label>
+        <label><input type="checkbox" id="l3d-nerve" checked> Nerves</label>
+        <label><input type="checkbox" id="l3d-artery" checked> Arteries</label>
+        <label><input type="checkbox" id="xray"> X-ray</label>
+      </div>
+      <div id="stage3d" class="stage3d"><div id="tip3d" class="tip3d" hidden></div>
+        <div class="pip"><video id="video3d" playsinline muted></video><canvas id="ov3d"></canvas></div>
+      </div>
+      <p id="gest" class="plate" aria-live="polite"></p>
+      <p class="plate"><b>Fig. 4.</b> Drag to turn · scroll or pinch to zoom · right-drag to move · click a part to learn it. Keys: arrows, + and -, R to reset.</p>
+      <article id="card3d" hidden></article>
+    </div>
 
     <div id="info" class="pane on">
       <input id="q" type="search" placeholder="Search: nerve, carpal, flexes...">
@@ -65,7 +99,10 @@
         <button id="demo">Demo mode</button>
         <button id="stop">Stop</button>
         <select id="finger" aria-label="Finger"><option>index</option><option>middle</option><option>ring</option><option>pinky</option></select>
+        <select id="camsel" aria-label="Camera" hidden></select>
+        <label class="chk" title="Lower resolution for slow phones and laptops"><input type="checkbox" id="lite"> Lite mode</label>
       </div>
+      <ul id="coach" class="coach" aria-live="polite"><li>Tip: sit facing a light, and hold your palm 30-50 cm from the camera.</li></ul>
       <div class="toggles ar">
         <label><input type="checkbox" id="ar-bones" checked> Bones</label>
         <label><input type="checkbox" id="ar-tendons" checked> Tendons</label>
@@ -104,6 +141,7 @@
   </section>
 </main>
 <div id="tip" hidden></div>
+<div id="errbar" role="alert" hidden title="Click to close"></div>
 
 <footer>
   <a href="/docs">API docs</a> · Content: Gray's Anatomy (public domain), OpenStax (CC BY 4.0) · Hand model: MediaPipe (Apache 2.0), hosted on this server

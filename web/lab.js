@@ -7,6 +7,7 @@
 // Point-to-learn: point at a bone with the other hand's index finger (hold ~0.7 s),
 // or tap / hover it with the mouse. Closer hand = more labels.
 import { FINGERS, THUMB, flexion, Movement, poseHand, lerpPose, project, POSES, parts, hitTest, carpalCentre } from "./hand.js";
+import { startCamera as startCamera_, drawCoach, listCameras } from "./camera.js";
 
 export async function initLab({ state, paint, $ }) {
   const fetchJSON = (u) => fetch(u, { cache: "no-cache" }).then((r) => r.json());
@@ -217,36 +218,36 @@ export async function initLab({ state, paint, $ }) {
     const status = $("status");
     try {
       status.textContent = "Loading hand tracker from this server...";
-      const { HandLandmarker, FilesetResolver } = await import("./vendor/vision_bundle.mjs");
-      const fs = await FilesetResolver.forVisionTasks(new URL("./vendor/wasm", location.href).href);
-      const tracker = await HandLandmarker.createFromOptions(fs, {
-        baseOptions: { modelAssetPath: "/vendor/models/hand_landmarker.task" }, runningMode: "VIDEO", numHands: 2,
-      });
-      const video = $("video");
-      video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 960, height: 720 } });
-      await video.play();
-      cv.width = video.videoWidth; cv.height = video.videoHeight;
+      const cam = await startCamera_(video, (hands, info) => {
+        if (cv.width !== info.w) { cv.width = info.w; cv.height = info.h; }
+        frame(hands, info.w, info.h, performance.now());
+        drawCoach(g, info.coach, info.w, info.h);
+        showCoach(info.coach, info.fps);
+      }, { deviceId: $("camsel").value || undefined, lite: $("lite").checked });
       status.textContent = "Camera on. Video stays on this computer. Point at a bone with your other hand.";
-      let last = -1, alive = true, raf;
-      const loop = () => {
-        if (!alive) return;
-        if (video.currentTime !== last) {
-          last = video.currentTime;
-          const res = tracker.detectForVideo(video, performance.now());
-          // mirror x like a mirror; scale z like x so angles stay true
-          const hands = res.landmarks.map((L) => L.map((q) => ({ x: (1 - q.x) * cv.width, y: q.y * cv.height, z: q.z * cv.width })));
-          // the hand to study = the bigger one (closer to camera)
-          hands.sort((A, B) => Math.hypot(B[9].x - B[0].x, B[9].y - B[0].y) - Math.hypot(A[9].x - A[0].x, A[9].y - A[0].y));
-          frame(hands, cv.width, cv.height, performance.now());
-        }
-        raf = requestAnimationFrame(loop);
-      };
-      loop();
-      stopLoop = () => { alive = false; cancelAnimationFrame(raf); video.srcObject?.getTracks().forEach((t) => t.stop()); video.srcObject = null; tracker.close(); };
+      fillCameras();
+      stopLoop = () => cam.stop();
     } catch (e) {
-      status.textContent = "Could not start camera: " + e.message + ". Try Demo mode.";
+      status.textContent = (e.name === "NotAllowedError" ? "Camera blocked. Click the camera icon in the address bar and allow it." :
+        e.name === "NotFoundError" ? "No camera found. Plug one in, or use Demo mode." : "Could not start camera: " + e.message) + " Demo mode works without a camera.";
     }
   }
+  const video = $("video");
+  function showCoach(c, fps) {
+    const box = $("coach");
+    box.replaceChildren();
+    box.classList.toggle("good", c.ok);
+    if (c.ok) { box.textContent = `Good view · ${Math.round(fps)} fps`; return; }
+    for (const t of c.tips.slice(0, 2)) { const li = document.createElement("li"); li.textContent = t.text; box.appendChild(li); }
+  }
+  async function fillCameras() {
+    const sel = $("camsel"), cams = await listCameras(), cur = sel.value;
+    sel.replaceChildren(...cams.map((c, i) => { const o = document.createElement("option"); o.value = c.deviceId; o.textContent = c.label || `Camera ${i + 1}`; return o; }));
+    if (cur) sel.value = cur;
+    sel.hidden = cams.length < 2;
+  }
+  $("camsel").onchange = () => stopLoop && startCamera();
+  $("lite").onchange = () => stopLoop && startCamera();
 
   // Demo: a 3D hand moves through every movement our model knows
   function startDemo() {

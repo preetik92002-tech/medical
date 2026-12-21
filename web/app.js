@@ -46,6 +46,7 @@ function select(id) {
   row("On ultrasound", s.ultrasound.look); row("Echo", s.ultrasound.echo); row("Scanning tip", s.ultrasound.tip);
   c.appendChild(dl);
   if (s.clinical) add("p", s.clinical, "clin");
+  seen("wrist:" + id, s.name);
   paint();
 }
 
@@ -101,10 +102,45 @@ document.querySelectorAll(".themes button").forEach((b) => (b.onclick = () => se
 setTheme(new URLSearchParams(location.search).get("theme") || localStorage.getItem("medsono-theme") || "night");
 
 // ------------------------------------------------------------------ tabs
-document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => {
-  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === b.dataset.tab));
-}));
+let explore = null; // the 3D view loads only when first opened (three.js is 670 KB)
+async function showTab(name) {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
+  document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === name));
+  document.querySelector("main").classList.toggle("wide", name === "x3d"); // 3D gets the whole page
+  if (name === "x3d" && !explore) {
+    const { initExplore } = await import("./explore3d.js");
+    explore = initExplore({ $, onLearn: show3dCard }).catch((e) => { $("gest").textContent = "3D could not start: " + e.message; });
+  }
+  history.replaceState(null, "", "#" + name);
+}
+document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+// open any thing from anywhere: a wrist structure, a hand part in 3D, a movement in the lab
+async function open(view, id) {
+  if (view === "wrist") { await showTab("info"); if (id && state.items.some((s) => s.id === id)) select(id); }
+  else if (view === "hand3d") { await showTab("x3d"); const ex = await explore; ex?.focus(id); }
+  else if (view === "lab") { await showTab("hand"); }
+  else await showTab("topics");
+}
+
+function show3dCard(id, info, finger) {
+  seen("3d:" + id, info.name);
+  const c = $("card3d"); c.replaceChildren(); c.hidden = false;
+  c.classList.remove("in"); void c.offsetWidth; c.classList.add("in");
+  const add = (tag, text, cls) => { if (!text) return; const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; c.appendChild(n); };
+  add("span", (finger ? finger + " · " : "") + info.type, "badge");
+  add("h3", info.name);
+  add("p", info.summary);
+  add("p", info.action && "Action: " + info.action);
+  add("p", typeof info.ultrasound === "string" ? "On ultrasound: " + info.ultrasound : info.ultrasound?.look && "On ultrasound: " + info.ultrasound.look);
+  add("p", info.clinical, "clin");
+}
+
+import { initTopics } from "./topics.js";
+import { seen, quiz as quizScore } from "./progress.js";
+initTopics({ $, open }).catch((e) => { $("chapter").hidden = false; $("chapter").textContent = "Could not load topics: " + e.message; });
+const startTab = location.hash.slice(1);
+if (["info", "topics", "hand", "x3d", "quiz"].includes(startTab)) showTab(startTab);
 
 // ------------------------------------------------------------------ quiz
 async function newQuiz() {
@@ -120,6 +156,7 @@ async function newQuiz() {
       b.onclick = () => {
         if (d.dataset.done) return; d.dataset.done = 1; done++;
         const right = o === q.answer; if (right) score++;
+        quizScore(right);
         b.classList.add(right ? "ok" : "bad");
         if (!right) [...d.querySelectorAll("button")].find((x) => x.textContent === q.answer).classList.add("ok");
         sc.textContent = `Score ${score} / ${done}`;
@@ -134,7 +171,8 @@ $("newquiz").onclick = newQuiz;
 
 import { initLab } from "./lab.js";
 // show any error to the user instead of failing silently
-const showErr = (msg) => { const s = $("status"); if (s) s.textContent = "Error: " + msg; };
+const showErr = (msg) => { const s = $("errbar"); s.textContent = "Something went wrong: " + msg; s.hidden = false; };
+$("errbar").onclick = () => ($("errbar").hidden = true);
 addEventListener("error", (e) => showErr(e.message));
 addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || e.reason));
 initLab({ state, paint, $ }).catch((e) => showErr(e.message));
