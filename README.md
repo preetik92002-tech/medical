@@ -26,8 +26,11 @@ Bend your finger in front of the webcam. MedSono measures the **MCP, PIP and DIP
 | **Synced views** | Click a part on the body map or the ultrasound. Both views highlight it. |
 | **Realistic scan** | Live speckle, depth fade, bone shadow, tendon fibres, honeycomb nerves, pulsing arteries, Doppler |
 | **Learn cards** | Origin, insertion, nerve supply, action, ultrasound look, scanning tip, clinical note |
-| **Hand lab** | Webcam hand tracking, joint angles, a 3-line angle graph, tendons that slide and glow |
-| **Demo mode** | A drawn hand bends by itself. Works with no camera. |
+| **Live AR anatomy** | Bones, joints and flexor tendons drawn on *your own* hand through the webcam. Come closer and more labels appear. |
+| **Point-to-learn** | Point at a bone with your other index finger and hold, or tap it, to open its card. |
+| **Our own ML model** | A neural net trained from scratch names your movement and shows its muscles and nerve. It covers the 5 tendon-gliding positions plus point, pinch and spread. |
+| **Hand lab** | Joint angles, a 3-line angle graph, tendons that slide and glow on Fig. 1 + Fig. 2 |
+| **Demo mode** | A 3D hand runs through all 8 movements. Works with no camera. |
 | **Quiz** | "Which structure looks like this on ultrasound?" |
 | **Public API** | JSON API with live docs at `/docs` |
 | **Private** | The hand model runs in the browser. Video never leaves the device. |
@@ -56,7 +59,9 @@ Open <http://127.0.0.1:8000> for the app, or <http://127.0.0.1:8000/docs> for th
 | GET | `/api/search?q=carpal` | matches |
 | GET | `/api/quiz?n=5` | quiz questions |
 | GET | `/api/rules` | joint -> tendon rules |
-| POST | `/api/hand/analyze` | angles + working tendons from 21 landmarks |
+| POST | `/api/hand/analyze` | angles, working tendons and **movement** (our model) from 21 landmarks |
+| GET | `/api/hand/parts` | bones and joints of the hand |
+| GET | `/api/movements` | the 8 movements with muscles, nerve and clinical notes |
 
 ```bash
 curl https://YOUR-APP.onrender.com/api/structures/median_nerve
@@ -71,6 +76,24 @@ curl https://YOUR-APP.onrender.com/api/structures/median_nerve
 ```bash
 docker build -t medsono .
 docker run -p 8000:8000 medsono
+```
+
+## Our movement model
+
+```
+webcam ─▶ MediaPipe (21 hand points) ─▶ 25 features ─▶ MLP 25-32-32-8 ─▶ movement + muscles + nerve
+```
+
+- **Data:** 24,000 synthetic hands from our own 3D hand model (`ml/train.py`), with random turn, size, depth error and shake. No outside dataset.
+- **Features:** 15 joint flexion angles, 4 spread angles, pinch gap and 5 fingertip distances. They do not change with position, size or turn.
+- **Result:** 99.3% on 4,000 held-out synthetic hands. Real-camera accuracy is not yet measured.
+- **Same code everywhere:** server (`app/movement.py`), browser (`web/hand.js`) and training share one feature recipe. `tests/hand_parity.mjs` checks they agree.
+
+Retrain:
+
+```bash
+pip install -r ml/requirements.txt
+python -m ml.train
 ```
 
 ## Tests
