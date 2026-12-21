@@ -54,6 +54,12 @@ def get_structure(sid: str):
     return BY_ID[sid]
 
 
+@app.get("/api/rules", tags=["hand"])
+def rules():
+    """Which joint bend means which tendon is working."""
+    return {"rules": DATA["muscle_rules"]}
+
+
 @app.get("/api/search", tags=["anatomy"])
 def search(q: str = Query(..., min_length=2, max_length=60)):
     q = q.lower()

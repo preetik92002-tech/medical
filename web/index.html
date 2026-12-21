@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedSono - Ultrasound anatomy + live hand angles</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>MedSono <small>wrist ultrasound anatomy + live hand tracking</small></h1>
+  <p class="warn">For study only. Not for diagnosis or patient care. Draft content, not yet clinician reviewed.</p>
+</header>
+
+<main>
+  <section class="views">
+    <figure>
+      <figcaption>Body map (cross-section)</figcaption>
+      <svg id="anat" viewBox="0 0 100 90" role="img" aria-label="Wrist cross-section diagram"></svg>
+    </figure>
+    <figure>
+      <figcaption>Ultrasound style view <label><input type="checkbox" id="labels" checked> labels</label></figcaption>
+      <svg id="us" viewBox="0 0 100 90" role="img" aria-label="Ultrasound style view"></svg>
+    </figure>
+    <p class="hint">Click any shape. Both views stay in sync.</p>
+  </section>
+
+  <section class="panel">
+    <nav role="tablist">
+      <button class="tab on" data-tab="info">Learn</button>
+      <button class="tab" data-tab="hand">Hand lab</button>
+      <button class="tab" data-tab="quiz">Quiz</button>
+    </nav>
+
+    <div id="info" class="pane on">
+      <input id="q" type="search" placeholder="Search: nerve, carpal, flexes...">
+      <ul id="list"></ul>
+      <article id="card"><p>Pick a structure.</p></article>
+    </div>
+
+    <div id="hand" class="pane">
+      <p>Hold one hand in front of the camera. The video never leaves your computer.</p>
+      <div class="row">
+        <button id="start">Start camera</button>
+        <select id="finger"><option>index</option><option>middle</option><option>ring</option><option>pinky</option></select>
+      </div>
+      <div class="cam"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+      <div id="bars">
+        <label>MCP (knuckle) <meter id="m-mcp" min="0" max="100" value="0"></meter> <b id="v-mcp">0</b>&deg;</label>
+        <label>PIP (middle) <meter id="m-pip" min="0" max="110" value="0"></meter> <b id="v-pip">0</b>&deg;</label>
+        <label>DIP (tip) <meter id="m-dip" min="0" max="90" value="0"></meter> <b id="v-dip">0</b>&deg;</label>
+      </div>
+      <canvas id="chart" width="320" height="80"></canvas>
+      <p id="working">Bend your finger. Working tendons light up in both views.</p>
+      <p id="status"></p>
+    </div>
+
+    <div id="quiz" class="pane">
+      <button id="newquiz">New quiz</button>
+      <div id="qbox"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a href="/docs">API docs</a> &middot; Content: Gray's Anatomy (public domain), OpenStax (CC BY 4.0) &middot; Hand tracking: Google MediaPipe
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
