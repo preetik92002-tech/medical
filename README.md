@@ -1,140 +1,166 @@
 <div align="center">
 
+<img src="web/logo.svg" width="84" alt="MedSono logo">
+
 # MedSono
 
-**Wrist ultrasound anatomy and live finger joint angles, in one browser tab.**
+### Your own hand is the textbook.
 
-Built for MBBS students. Free, open source, and fully self-hosted.
+Live, labelled anatomy for MBBS students. It runs in any browser, offline and free.
 
 ![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?logo=fastapi&logoColor=white)
+![three.js](https://img.shields.io/badge/three.js-r169-black?logo=threedotjs)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![No tracking](https://img.shields.io/badge/external%20calls-none-blue)
+![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20HI%20%C2%B7%20BN%20%C2%B7%20TA%20%C2%B7%20MR%20%C2%B7%20LA-orange)
 
-![MedSono main screen](docs/media/main.png)
+![MedSono live finger section](docs/media/live.gif)
 
 </div>
 
 > **For study only.** Not for diagnosis or patient care. Content is a draft until a clinician reviews it.
 
-## What it does
+---
 
-Bend your finger in front of the webcam. MedSono measures the **MCP, PIP and DIP** joint angles live. The tendon doing the work lights up on both the **body map** and the **ultrasound view**.
+## The story
+
+### 1. The problem
+
+It is 1 a.m. and Riya, a first-year MBBS student, has a viva tomorrow.
+Her textbook shows the flexor tendons of the finger as a flat drawing.
+She reads *"FDS bends the PIP, FDP bends the DIP"* five times and still can't **see** it.
+The anatomy lab is closed, and the dissection hall is shared by 150 students.
+
+### 2. The spark
+
+Two short videos went around Instagram.
+One showed an ultrasound picture sitting next to a body map.
+The other showed a webcam following a finger and measuring its joint angles live.
+
+The idea was to put them together.
+**Bend your real finger, and watch the real anatomy move with it.**
+
+### 3. What we built
 
 | | |
 |---|---|
-| **Synced views** | Click a part on the body map or the ultrasound. Both views highlight it. |
-| **Realistic scan** | Live speckle, depth fade, bone shadow, tendon fibres, honeycomb nerves, pulsing arteries, Doppler |
-| **Learn cards** | Origin, insertion, nerve supply, action, ultrasound look, scanning tip, clinical note |
-| **Live AR anatomy** | Bones, joints and flexor tendons drawn on *your own* hand through the webcam. Come closer and more labels appear. |
-| **Point-to-learn** | Point at a bone with your other index finger and hold, or tap it, to open its card. |
-| **Our own ML model** | A neural net trained from scratch names your movement and shows its muscles and nerve. It covers the 5 tendon-gliding positions plus point, pinch and spread. |
-| **Hand lab** | Joint angles, a 3-line angle graph, tendons that slide and glow on Fig. 1 + Fig. 2 |
-| **Demo mode** | A 3D hand runs through all 8 movements. Works with no camera. |
-| **Full syllabus** | All 4 regions of first-year anatomy (upper limb, thorax, lower limb, abdomen and pelvis), with key points, clinical notes and viva flashcards |
-| **Ask anything** | A smart topic search that understands typos (`scaphiod`), short forms (`AIN`) and everyday words (`knuckle`) |
-| **3D Explore** | Turn, zoom and take apart a 3D hand and wrist with mouse, touch or **hand gestures**. Mirror mode copies your hand live. |
-| **Textbook plates** | Every card shows the real Gray's Anatomy plate, with the chosen bone in yellow. Wrist parts show the carpal tunnel section. |
-| **Real 3D regions** | Upper limb, thorax, lower limb, abdomen and pelvis on real BodyParts3D bones. Nerves, vessels and tendons are fitted to landmarks measured on those bones, and every chapter opens its region. |
-| **Camera coach** | Checks light, distance, framing, palm angle and shake, and tells you how to fix each one |
-| **Progress** | Parts explored, chapters mastered, daily streak. Saved only in your browser. |
-| **Quiz** | "Which structure looks like this on ultrasound?" |
-| **Public API** | JSON API with live docs at `/docs` |
-| **Private** | The hand model runs in the browser. Video never leaves the device. |
+| 🖐️ **Live** | Hold your hand up. A textbook-style cut-through of your finger bends exactly as you do. Every layer is labelled: bones, joints, tendons, pulleys, nerve, artery, pulp. MCP, PIP and DIP angles show live. |
+| 🦴 **3D** | Real scanned bones for the **whole first-year syllabus**: upper limb, thorax, lower limb, abdomen and pelvis. Nerves and vessels are fitted to points measured on those bones. Atlas-style labels. Turn and zoom with mouse, touch or **hand gestures**. |
+| 📚 **Topics** | Every chapter of the syllabus, with key points, a clinical note and viva flashcards. Search understands typos (`scaphiod`), short forms (`AIN`) and plain words (`foot drop`). |
+| 🔊 **Wrist** | A wrist cross-section and its ultrasound view, linked: click a part in one and it lights up in both. Gray's Anatomy plates included. |
+| ❓ **Quiz** | "What is this on ultrasound?" |
+| 🌐 **Languages** | App in English, हिन्दी, বাংলা, தமிழ், मराठी. Part names in English, **Latin** or **Hindi**. |
+| 📱 **Any screen** | Laptop, tablet or phone. On phones, labels become numbered dots you tap. |
+| 🔒 **Private** | The camera video never leaves your device. No account and no tracking. |
 
-![Hand lab](docs/media/hand-lab.png)
+### 4. How it works
 
-![3D Explore](docs/media/3d.png)
+```
+ webcam ──► MediaPipe ──► 21 hand points ──► joint angles ──► 3D finger section bends
+                                   │
+                                   └──► our own trained model ──► "Hook fist: FDS + FDP"
+```
 
-## Quick start
+- **Hand points:** Google MediaPipe Hand Landmarker runs inside the browser, served from our own server.
+- **Angles:** the angle between two bones, worked out with a dot product. Flexion = 180° minus that angle.
+- **Our own model:** a small neural network (25 → 32 → 32 → 8), trained from scratch on 24,000 made-up hands from our own 3D hand model. It scores 99.3% on made-up test hands. It hasn't been measured on real camera hands yet.
+- **Real bones:** BodyParts3D scans. A build script measures landmarks on them (carpal tunnel, epicondyles, fibular neck, pelvic brim and more), lays every nerve and vessel along those points, and **fails** if a path misses its landmark.
+
+<table><tr>
+<td><img src="docs/media/thorax.png" alt="Thorax with Latin labels"></td>
+<td><img src="docs/media/upper-limb-hindi.png" alt="Upper limb in Hindi"></td>
+</tr><tr>
+<td align="center"><i>Thorax, Latin labels</i></td>
+<td align="center"><i>Upper limb, all in Hindi</i></td>
+</tr></table>
+
+![Wrist cross-section and ultrasound](docs/media/wrist.png)
+
+### 5. Try it in 1 minute
 
 ```powershell
+git clone <this repo> medsono
+cd medsono
 python -m venv .venv
-.\.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+.\.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open <http://127.0.0.1:8000> for the app, or <http://127.0.0.1:8000/docs> for the API.
+Open <http://127.0.0.1:8000>, then press **Start camera** (or **Demo**).
 
-## API
+**Tips:** face a light, and hold your palm 30-50 cm from the camera. The app tells you if the picture is too dark, too far or cut off.
+
+---
+
+## For developers
+
+### Folders
+
+```
+app/                 FastAPI server
+  main.py            API routes
+  angles.py          joint angle math
+  movement.py        our movement model (pure Python)
+  search.py          typo-tolerant topic search
+  data/              anatomy facts as JSON (edit here, no code needed)
+ml/train.py          trains the movement model from scratch
+tools/               fetch real bones, build 3D regions, make GIFs
+web/                 the app (HTML, CSS, JS, no build step)
+  live.js            Live screen
+  finger3d.js        the bending finger section
+  explore3d.js       3D regions + gestures
+  i18n.js            languages
+  vendor/            MediaPipe + three.js, self-hosted
+  atlas/             Gray's plates, real bone regions
+tests/               25 tests (Python + a node check that browser = server)
+docs/USER_GUIDE.md   how to use each screen
+```
+
+### API
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/health` | `{"status":"ok"}` |
-| GET | `/api/meta` | region, sources, disclaimer |
-| GET | `/api/structures?type=nerve` | list (bone, tendon, nerve, artery) |
-| GET | `/api/structures/{id}` | full card, e.g. `median_nerve` |
-| GET | `/api/search?q=carpal` | matches |
-| GET | `/api/quiz?n=5` | quiz questions |
-| GET | `/api/rules` | joint -> tendon rules |
-| POST | `/api/hand/analyze` | angles, working tendons and **movement** (our model) from 21 landmarks |
-| GET | `/api/hand/parts` | bones and joints of the hand |
-| GET | `/api/movements` | the 8 movements with muscles, nerve and clinical notes |
 | GET | `/api/topics` | the whole syllabus |
-| GET | `/api/topics/{id}` | one chapter, e.g. `ul_forearm_hand` |
+| GET | `/api/topics/{id}` | one chapter |
 | GET | `/api/ask?q=OK sign` | smart search across everything |
+| GET | `/api/structures` | wrist parts (`?full=true` for every field) |
+| GET | `/api/movements` | the 8 movements the model knows |
+| POST | `/api/hand/analyze` | angles + movement from 21 hand points |
 
-How to use each tab: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+Live docs at `/docs`.
 
-```bash
-curl https://YOUR-APP.onrender.com/api/structures/median_nerve
-```
-
-## Deploy
-
-**Render (free):** push to GitHub, choose New -> Blueprint, and pick the repo. `render.yaml` does the rest.
-
-**Docker, anywhere:**
-
-```bash
-docker build -t medsono .
-docker run -p 8000:8000 medsono
-```
-
-## Our movement model
-
-```
-webcam ─▶ MediaPipe (21 hand points) ─▶ 25 features ─▶ MLP 25-32-32-8 ─▶ movement + muscles + nerve
-```
-
-- **Data:** 24,000 synthetic hands from our own 3D hand model (`ml/train.py`), with random turn, size, depth error and shake. No outside dataset.
-- **Features:** 15 joint flexion angles, 4 spread angles, pinch gap and 5 fingertip distances. They do not change with position, size or turn.
-- **Result:** 99.3% on 4,000 held-out synthetic hands. Real-camera accuracy is not yet measured.
-- **Same code everywhere:** server (`app/movement.py`), browser (`web/hand.js`) and training share one feature recipe. `tests/hand_parity.mjs` checks they agree.
-
-Retrain:
+### Rebuild things
 
 ```bash
 pip install -r ml/requirements.txt
-python -m ml.train
+python -m ml.train                  # retrain the movement model
+python -m tools.fetch_bodyparts3d   # download the real bones
+python -m tools.build_atlas         # rebuild 3D regions and check every path
+python -m pytest -q                 # run the tests
 ```
 
-## Rebuild the 3D regions
+### Deploy
 
-```bash
-pip install -r ml/requirements.txt
-python -m tools.fetch_bodyparts3d   # downloads the real bones to .cache/bp3d
-python -m tools.build_atlas         # writes web/atlas/regions/*.bin and checks every path
-```
+**Render (free):** push to GitHub, choose New → Blueprint, and pick the repo.
+**Docker:** `docker build -t medsono . && docker run -p 8000:8000 medsono`
 
-The build fails if a nerve or vessel misses its landmark, for example the median nerve and the carpal tunnel, the ulnar nerve and the medial epicondyle, the common peroneal nerve and the fibular neck, or the ureter and the pelvic brim.
+---
 
-## Tests
+## Help us
 
-```bash
-pip install pytest httpx
-python -m pytest -q
-```
+- **Doctors and anatomists:** check the facts in `app/data/`.
+- **Native speakers:** fix the translations in `web/i18n.js`. They are drafts.
+- **Students:** tell us which topic to bring to life next.
 
-## Contributing content
+## Credits
 
-All anatomy lives in `app/data/structures.json`. Adding a part needs no code change. Please cite an open source for every fact.
+| What | From | Licence |
+|---|---|---|
+| Code, notes, our model | MedSono © 2026 Preeti | MIT |
+| Textbook plates | Gray's *Anatomy of the Human Body*, 1918 | Public domain |
+| Real bone scans | BodyParts3D © DBCLS | CC BY-SA 2.1 JP |
+| Hand tracking | Google MediaPipe | Apache 2.0 |
+| 3D engine | three.js | MIT |
 
-## License
-
-Code: [MIT](LICENSE) © 2026 Preeti.
-Hand-tracking runtime and model in `web/vendor/`: Google MediaPipe, Apache 2.0. 3D engine: three.js, MIT ([notice](web/vendor/NOTICE.md)).
-Textbook plates in `web/atlas/`: Gray's Anatomy (1918), public domain. Real 3D bones: BodyParts3D © DBCLS, CC BY-SA 2.1 JP, shipped unchanged ([credits](web/atlas/CREDITS.md)).
-Syllabus order follows the standard Indian MBBS first-year anatomy course. All notes are written for this project.
-Anatomy text: written for this project, based on Gray's Anatomy (1918, public domain) and OpenStax A&P (CC BY 4.0).
+Syllabus order follows the standard Indian MBBS first-year anatomy course. Every note is our own writing.
