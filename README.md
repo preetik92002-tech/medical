@@ -4,9 +4,11 @@
 
 # MedSono
 
-### Your own hand is the textbook.
+### Your own body is the textbook.
 
 Live, labelled anatomy for MBBS students. It runs in any browser, offline and free.
+
+**[▶ Open the live app](https://medical-pi-nine.vercel.app)**
 
 ![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?logo=fastapi&logoColor=white)
@@ -44,14 +46,26 @@ The idea was to put them together.
 
 | | |
 |---|---|
-| 🖐️ **Live** | Hold your hand up. A textbook-style cut-through of your finger bends exactly as you do. Every layer is labelled: bones, joints, tendons, pulleys, nerve, artery, pulp. MCP, PIP and DIP angles show live. |
-| 🦴 **3D** | Real scanned bones for the **whole first-year syllabus**: upper limb, thorax, lower limb, abdomen and pelvis. Nerves and vessels are fitted to points measured on those bones. Atlas-style labels. Turn and zoom with mouse, touch or **hand gestures**. |
-| 📚 **Topics** | Every chapter of the syllabus, with key points, a clinical note and viva flashcards. Search understands typos (`scaphiod`), short forms (`AIN`) and plain words (`foot drop`). |
-| 🔊 **Wrist** | A wrist cross-section and its ultrasound view, linked: click a part in one and it lights up in both. Gray's Anatomy plates included. |
+| ✋ **Live · Hand** | Hold your hand up. A textbook-style cut-through of your finger bends exactly as you do, labelled on both sides. It starts with 6 key names; tap **Labels** for all 14. |
+| 🧍 **Live · Body** | Step back from the camera. Your whole body is tracked (33 points). Bones are named on you, and shoulder, elbow, hip and knee angles show live. **Working now** names the muscle and nerve doing each move. Tap a bone to open it in 3D. |
+| 🦴 **3D** | Real scanned bones for the **whole first-year syllabus**: upper limb, thorax, lower limb, abdomen and pelvis. Nerves and vessels are fitted to points measured on those bones. Atlas-style labels. Turn and zoom with mouse or touch. Gestures and X-ray are under **More**. |
+| 📚 **Study** | Every chapter of the syllabus, with key points, a clinical note and viva flashcards. Search understands typos (`scaphiod`), short forms (`AIN`) and plain words (`foot drop`). |
+| 🔊 **Ultrasound** | A wrist cross-section and its ultrasound view, linked: click a part in one and it lights up in both. Gray's Anatomy plates included. |
 | ❓ **Quiz** | "What is this on ultrasound?" |
 | 🌐 **Languages** | App in English, हिन्दी, বাংলা, தமிழ், मराठी. Part names in English, **Latin** or **Hindi**. |
 | 📱 **Any screen** | Laptop, tablet or phone. On phones, labels become numbered dots you tap. |
 | 🔒 **Private** | The camera video never leaves your device. No account and no tracking. |
+
+### Two ways to learn, one way to play
+
+| | Live (camera) | 3D (book knowledge) |
+|---|---|---|
+| Input | your real hand or body | mouse, touch, gestures |
+| Covers | finger layers · shoulder, elbow, hip, knee | the whole syllabus, all 4 regions |
+| Labels | pointer lines, Latin / English / Hindi | the same |
+| Tap a part | opens its card | opens the same card |
+
+**First time?** A 3-step guide opens on its own. All settings sit behind the ⚙ button.
 
 ### 4. How it works
 
@@ -73,6 +87,8 @@ The idea was to put them together.
 <td align="center"><i>Thorax, Latin labels</i></td>
 <td align="center"><i>Upper limb, all in Hindi</i></td>
 </tr></table>
+
+![Body live: bones named on you, muscles working now](docs/media/body.png)
 
 ![Wrist cross-section and ultrasound](docs/media/wrist.png)
 
@@ -160,7 +176,7 @@ python -m pytest -q                 # run the tests
 | Code, notes, our model | MedSono © 2026 Preeti | MIT |
 | Textbook plates | Gray's *Anatomy of the Human Body*, 1918 | Public domain |
 | Real bone scans | BodyParts3D © DBCLS | CC BY-SA 2.1 JP |
-| Hand tracking | Google MediaPipe | Apache 2.0 |
+| Hand and body tracking | Google MediaPipe (Hand + Pose Landmarker) | Apache 2.0 |
 | 3D engine | three.js | MIT |
 
 Syllabus order follows the standard Indian MBBS first-year anatomy course. Every note is our own writing.

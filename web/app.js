@@ -104,11 +104,19 @@ setTheme(new URLSearchParams(location.search).get("theme") || localStorage.getIt
 
 // ------------------------------------------------------------------ tabs
 let explore = null; // the 3D view loads only when first opened (three.js is 670 KB)
+let bodyApi = null; // Body live loads only when first opened (pose model is 5.6 MB)
+// after a new deploy an open tab can ask for a file that changed: reload once instead of failing
+const loadMod = (p) => import(p).catch((e) => { if (!sessionStorage.getItem("medsono-reloaded")) { sessionStorage.setItem("medsono-reloaded", "1"); location.reload(); } throw e; });
+addEventListener("load", () => setTimeout(() => sessionStorage.removeItem("medsono-reloaded"), 5000));
+document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => showTab(b.dataset.go)));
 async function showTab(name) {
-  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
+  const tabName = name === "body" ? "live" : name; // Body live sits under the Live tab
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === tabName));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === name));
+  if (name === "body") { bodyApi ||= loadMod("./body.js").then((m) => m.initBody({ $, open })); (await bodyApi).show(); }
+  else if (bodyApi) (await bodyApi).hide();
   if (name === "x3d" && !explore) {
-    const { initExplore } = await import("./explore3d.js");
+    const { initExplore } = await loadMod("./explore3d.js");
     explore = initExplore({ $, onLearn: show3dCard }).catch((e) => { $("gest").textContent = "3D could not start: " + e.message; });
   }
   history.replaceState(null, "", "#" + name);

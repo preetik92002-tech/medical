@@ -29,6 +29,7 @@
   <section id="live" class="pane on">
     <div id="live-stage" class="live-stage"><svg id="live-labels" class="live-labels" aria-hidden="true"></svg></div>
     <div class="live-head">
+      <div class="modes"><button class="on">✋ <span data-i18n="hand">Hand</span></button><button data-go="body">🧍 <span data-i18n="bodym">Body</span></button></div>
       <h2 id="live-title">Index finger live</h2>
       <p id="live-status">Demo</p>
       <div id="live-fingers" class="chips">
@@ -70,6 +71,30 @@
       <div class="row"><button id="rec-dl">Download</button><button id="rec-clear">Delete all</button></div>
     </aside>
     <aside id="live-card" class="card-float" hidden></aside>
+  </section>
+
+  <!-- BODY LIVE: the camera follows the whole body -->
+  <section id="body" class="pane">
+    <video id="body-video" class="body-video" playsinline muted></video>
+    <canvas id="body-cv" class="body-cv"></canvas>
+    <div class="live-head">
+      <div class="modes"><button data-go="live">✋ <span data-i18n="hand">Hand</span></button><button class="on">🧍 <span data-i18n="bodym">Body</span></button></div>
+      <h2 data-i18n="bodylive">Body live</h2>
+      <p id="body-status">Demo</p>
+    </div>
+    <div class="live-ro body-ro">
+      <div><span data-i18n="j_sh">Shoulder</span><b id="bro-shoulder">0°</b></div>
+      <div><span data-i18n="j_el">Elbow</span><b id="bro-elbow">0°</b></div>
+      <div><span data-i18n="j_hip">Hip</span><b id="bro-hip">0°</b></div>
+      <div><span data-i18n="j_kn">Knee</span><b id="bro-knee">0°</b></div>
+    </div>
+    <div class="body-now"><span data-i18n="working">Working now</span><b id="body-mus">–</b><i id="body-nerve">–</i></div>
+    <div class="live-foot">
+      <div class="live-btns">
+        <button id="body-start" class="primary" data-i18n="start">Start camera</button>
+        <button id="body-demo" data-i18n="demo">Demo</button>
+      </div>
+    </div>
   </section>
 
   <!-- 3D: real bones of every region -->
