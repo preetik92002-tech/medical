@@ -402,3 +402,24 @@ body.app{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:
 .bar-p{height:6px;border-radius:99px;background:var(--paper2);overflow:hidden}
 .bar-p i{display:block;height:100%;width:0;background:#ff8fb3;transition:width .1s linear}
 @media(max-width:760px){.card-float.rec{bottom:8px;right:8px}}
+
+/* phone key for numbered dots */
+.phone-only{display:none}
+.card-float.key ol{margin:4px 0 0;padding-left:26px;columns:1}
+.card-float.key li{padding:5px 0;border-bottom:1px solid var(--edge);cursor:pointer;font-size:15px}
+.card-float.key li::marker{color:var(--red);font-weight:700}
+@media(max-width:640px){
+  .phone-only{display:inline-block}
+  #live-lbl{display:none}
+  .card-float.key{max-height:58%}
+  .live-head{right:12px}
+  #live-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .live-ro .sp{display:none}
+  .live-ro{bottom:60px}
+  .live-ro b{font-size:17px}
+  .live-ro span{font-size:10px}
+  .tools3d{gap:6px}
+  .wrist .views{gap:10px}
+  .regions .reg{padding:5px 10px;font-size:14px}
+  #chapter h2{font-size:22px}
+}

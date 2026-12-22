@@ -233,9 +233,14 @@ export function createFinger(host, svg) {
     if (document.hidden || !host.offsetParent) return;
     [W_, H_] = [host.clientWidth, host.clientHeight];
     // keep room on the right for labels: aim the camera right of the finger's middle
-    const box = new THREE.Box3().setFromObject(skin), c = box.getCenter(new THREE.Vector3());
-    const tgt = new THREE.Vector3(c.x + 0.9, c.y - 0.05, 0);
-    cam.position.set(tgt.x + view.dist * Math.sin(view.yaw) * Math.cos(view.pitch), tgt.y + view.dist * Math.sin(view.pitch), view.dist * Math.cos(view.yaw) * Math.cos(view.pitch));
+    const box = new THREE.Box3().setFromObject(skin), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+    const phone = W_ < 640;
+    // phones: centre the finger and back off until it fits the width; wide screens: leave room for labels on the right
+    const tgt = new THREE.Vector3(c.x + (phone ? 0 : 0.9), c.y - (phone ? 0.15 : 0.05), 0);
+    const tanH = Math.tan((cam.fov * Math.PI) / 360);
+    const fit = phone ? Math.max((sz.x / 2 + 0.25) / (tanH * cam.aspect), (sz.y / 2 + 0.3) / tanH) : 6.2;
+    const d = fit * (view.dist / 6.2);
+    cam.position.set(tgt.x + d * Math.sin(view.yaw) * Math.cos(view.pitch), tgt.y + d * Math.sin(view.pitch), d * Math.cos(view.yaw) * Math.cos(view.pitch));
     cam.lookAt(tgt);
     renderer.render(scene, cam);
     drawLabels(W_, H_);

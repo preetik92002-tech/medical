@@ -55,9 +55,11 @@
         <select id="live-cam" aria-label="Camera" hidden></select>
         <button id="live-lbl" class="on" title="Show labels" data-i18n="labels">Labels</button>
         <button id="live-recbtn" title="Record real hand data to train the model">Record</button>
+        <button id="live-keybtn" class="phone-only">Key</button>
       </div>
     </div>
     <div id="live-tip" class="toast" hidden></div>
+    <aside id="live-key" class="card-float key" hidden><button class="x" id="key-close">×</button><ol id="key-list"></ol></aside>
     <aside id="live-rec" class="card-float rec" hidden>
       <button class="x" id="rec-close">×</button>
       <b>Record your hand</b>

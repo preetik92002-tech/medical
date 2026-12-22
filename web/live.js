@@ -1,5 +1,5 @@
 // live.js - the main "Finger live" screen: webcam -> hand points -> joint angles -> 3D finger section.
-import { createFinger } from "./finger3d.js";
+import { createFinger, PARTS } from "./finger3d.js";
 import { FINGERS, flexion, Movement } from "./hand.js";
 import { startCamera, listCameras } from "./camera.js";
 import { t as tr, onLang, partName } from "./i18n.js";
@@ -134,6 +134,18 @@ export async function initLive({ $ }) {
   };
   $("rec-dl").onclick = () => R.download();
   $("rec-clear").onclick = () => { if (confirm("Delete all recordings in this browser?")) { R.clearAll(); recCount(); } };
+
+  // ---------------- phone key: number -> part name (dots on the finger are numbered in this order)
+  function fillKey() {
+    $("key-list").replaceChildren(...PARTS.map((p) => {
+      const li = document.createElement("li");
+      li.textContent = partName(p[0], p[2]);
+      li.onclick = () => { $("live-key").hidden = true; f3d.pick(p[0]); };
+      return li;
+    }));
+  }
+  $("live-keybtn").onclick = () => { fillKey(); $("live-key").hidden = !$("live-key").hidden; };
+  $("key-close").onclick = () => ($("live-key").hidden = true);
 
   const title = () => ($("live-title").textContent = tr(finger) + " · " + tr("fingerlive"));
   onLang(() => { title(); buttons(); });
