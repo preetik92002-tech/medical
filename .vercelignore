@@ -1,8 +1,9 @@
-.venv
-.cache
-notes
-data
-tests
-tools
-ml
+# leading "/" = only the top folder (a bare "data" would also drop app/data!)
+/.venv
+/.cache
+/notes
+/data
+/tests
+/tools
+/ml
 **/__pycache__
