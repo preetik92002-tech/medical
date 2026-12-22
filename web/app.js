@@ -184,6 +184,11 @@ addEventListener("error", (e) => showErr(e.message));
 addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || e.reason));
 initLive({ $ }).catch((e) => showErr(e.message));
 $("credits-btn").onclick = () => $("credits").showModal();
+$("more3d-btn").onclick = () => {
+  const open = $("more3d").hidden;
+  $("more3d").hidden = !open;
+  $("more3d-btn").setAttribute("aria-expanded", open);
+};
 
 // ------------------------------------------------------------------ languages
 import { UI_LANGS, LABEL_LANGS, uiLang, labelLang, setUi, setLabelLang } from "./i18n.js";

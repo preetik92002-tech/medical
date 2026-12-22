@@ -49,6 +49,9 @@ for (const id of ["mc", "p1", "p2", "p3"]) {
 }
 
 // parts with a label: [id, Latin, English, s, off, side, short note]
+// the few names a beginner needs first; "All" shows every part
+export const FEW = new Set(["p1", "p2", "jPIP", "jDIP", "fds", "fdp"]);
+export const shownParts = (mode) => (mode === "all" ? PARTS : PARTS.filter((p) => FEW.has(p[0])));
 export const PARTS = [
   ["mc", "Os metacarpi II", "2nd metacarpal", -0.75, 0.04, "top", "Palm bone of the index finger. Its head is the knuckle."],
   ["jMCP", "Art. metacarpophalangea (MCP)", "MCP joint", 0, 0.04, "top", "Knuckle. Lumbricals and interossei bend it."],
@@ -81,17 +84,24 @@ export function createFinger(host, svg) {
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0a3bd, roughness: 0.42, metalness: 0.05, emissive: glow(0xf0a3bd) });
   const skin = new THREE.Mesh(new THREE.BufferGeometry(), skinMat);
   finger.add(skin);
-  const meshes = {};
+  const meshes = {}, backs = {};
+  const BACK = -0.646; // just outside the skin's back face (skin spans z -0.643 .. -0.003)
   LAYERS.forEach(([id, , , col], i) => {
     const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, emissive: glow(col), side: THREE.DoubleSide }));
     m.position.z = 0.004 + i * 0.0025; m.renderOrder = i + 1; m.userData.id = id;
     finger.add(m); meshes[id] = m;
+    // the same cut on the other face, so the section is labelled from both sides.
+    // Layers stack the other way round there (later layer = closer to that viewer).
+    const b = new THREE.Mesh(m.geometry, m.material);
+    b.position.z = BACK - i * 0.0025; b.renderOrder = i + 1; b.userData.id = id;
+    finger.add(b); backs[id] = b;
   });
   // nerve and artery: thin tubes just in front of the cut, along the palm side
   const tubeMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, emissive: glow(c).multiplyScalar(1.6) });
   meshes.nerve = new THREE.Mesh(new THREE.BufferGeometry(), tubeMat(0xffd23f));
   meshes.artery = new THREE.Mesh(new THREE.BufferGeometry(), tubeMat(0xe0413a));
   finger.add(meshes.nerve, meshes.artery);
+  for (const k of ["nerve", "artery"]) { backs[k] = new THREE.Mesh(meshes[k].geometry, meshes[k].material); backs[k].position.z = BACK - 0.1; finger.add(backs[k]); }
 
   // ------------------------------------------------ centre line from joint angles
   const N = Math.round((S_END - S0) / 0.01) + 1;
@@ -141,6 +151,7 @@ export function createFinger(host, svg) {
     const tube = (off, s1) => { const p = []; for (let s = S0; s <= s1; s += 0.05) { const v = pt(s, off); p.push(new THREE.Vector3(v.x, v.y, 0.05)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 80, 0.017, 8); };
     meshes.nerve.geometry.dispose(); meshes.nerve.geometry = tube(-0.395, 1.98);
     meshes.artery.geometry.dispose(); meshes.artery.geometry = tube(-0.375, 1.92);
+    for (const k in backs) backs[k].geometry = meshes[k].geometry; // back face shares the shapes
   }
 
   // ------------------------------------------------ view: drag to turn, wheel to zoom
@@ -158,15 +169,16 @@ export function createFinger(host, svg) {
   el.addEventListener("dblclick", () => Object.assign(view, { yaw: -0.38, pitch: 0.22, dist: 6.2 }));
 
   // ------------------------------------------------ labels with leader lines (SVG over the canvas)
-  let showLabels = true, hot = null, onPick = () => {};
+  let showLabels = "few", hot = null, onPick = () => {};
   const NS = "http://www.w3.org/2000/svg";
   function drawLabels(w, h) {
     svg.replaceChildren();
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    if (!showLabels) return;
-    const proj = PARTS.map((p) => {
+    if (showLabels === "off") return;
+    const faceZ = cam.position.z < -0.32 ? BACK - 0.12 : 0.06; // label the face the viewer sees
+    const proj = shownParts(showLabels).map((p) => {
       const v = pt(p[3], p[4]);
-      const q = new THREE.Vector3(v.x, v.y, 0.06).applyMatrix4(finger.matrixWorld).project(cam);
+      const q = new THREE.Vector3(v.x, v.y, faceZ).applyMatrix4(finger.matrixWorld).project(cam);
       return { p, x: (q.x + 1) / 2 * w, y: (1 - q.y) / 2 * h };
     });
     const fs = Math.max(11, Math.min(15, w / 90)), gap = fs * 1.7;
@@ -248,7 +260,7 @@ export function createFinger(host, svg) {
 
   return {
     setAngles,
-   setLabels: (on) => (showLabels = on),
+   setLabels: (m) => (showLabels = m),
     onPick: (f) => (onPick = f),
     pick,
     dispose: () => { alive = false; renderer.dispose(); },

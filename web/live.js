@@ -1,5 +1,5 @@
 // live.js - the main "Finger live" screen: webcam -> hand points -> joint angles -> 3D finger section.
-import { createFinger, PARTS } from "./finger3d.js";
+import { createFinger, shownParts } from "./finger3d.js";
 import { FINGERS, flexion, Movement } from "./hand.js";
 import { startCamera, listCameras } from "./camera.js";
 import { t as tr, onLang, partName } from "./i18n.js";
@@ -28,7 +28,7 @@ export async function initLive({ $ }) {
       hist[k].forEach((v, i) => { const x = (i / 119) * w, y = h - 2 - (v / 110) * (h - 4); i ? g.lineTo(x, y) : g.moveTo(x, y); });
       g.stroke();
     }
-    $("ro-ratio").textContent = ang.pip > 8 ? (ang.dip / ang.pip).toFixed(2) : "–";
+
   }
   function apply(raw, k = 0.35) {
     for (const j in raw) ang[j] += (Math.max(0, Math.min(115, raw[j])) - ang[j]) * k;
@@ -107,7 +107,19 @@ export async function initLive({ $ }) {
     document.querySelectorAll("#live-fingers button").forEach((x) => x.classList.toggle("on", x === b));
     title();
   }));
- $("live-lbl").onclick = (e) => { const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on); f3d.setLabels(on); };
+ // labels: few (6) -> all (14) -> off
+  let lblMode = "few";
+  $("live-lbl").onclick = () => {
+    lblMode = { few: "all", all: "off", off: "few" }[lblMode];
+    f3d.setLabels(lblMode);
+    $("lbl-mode").textContent = lblMode === "off" ? "0" : shownParts(lblMode).length;
+    $("live-lbl").classList.toggle("on", lblMode !== "off");
+  };
+  // first visit: 3 simple steps
+  const help = (on) => ($("live-help").hidden = !on);
+  if (!localStorage.getItem("medsono-help")) help(true);
+  $("help-ok").onclick = () => { help(false); localStorage.setItem("medsono-help", "1"); };
+  $("help-again").onclick = () => { $("credits").close(); document.querySelector('.tab[data-tab="live"]').click(); help(true); };
 
   // tap a label -> a small card
   f3d.onPick((p) => {
@@ -124,7 +136,7 @@ export async function initLive({ $ }) {
   let rec = null;
   const recCount = () => ($("rec-count").textContent = `${R.count()} takes saved in this browser`);
   $("rec-move").replaceChildren(...R.MOVES.map((m) => Object.assign(document.createElement("option"), { value: m, textContent: MOVES[m]?.name || m })));
-  $("live-recbtn").onclick = () => { $("live-rec").hidden = false; recCount(); };
+  $("live-recbtn").onclick = () => { $("credits").close(); $("live-rec").hidden = false; recCount(); };
   $("rec-close").onclick = () => ($("live-rec").hidden = true);
   $("rec-ok").onchange = (e) => ($("rec-go").disabled = !e.target.checked);
   $("rec-go").onclick = () => {
@@ -137,7 +149,7 @@ export async function initLive({ $ }) {
 
   // ---------------- phone key: number -> part name (dots on the finger are numbered in this order)
   function fillKey() {
-    $("key-list").replaceChildren(...PARTS.map((p) => {
+    $("key-list").replaceChildren(...shownParts(lblMode === "off" ? "few" : lblMode).map((p) => {
       const li = document.createElement("li");
       li.textContent = partName(p[0], p[2]);
       li.onclick = () => { $("live-key").hidden = true; f3d.pick(p[0]); };

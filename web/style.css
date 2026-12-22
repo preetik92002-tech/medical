@@ -423,3 +423,26 @@ body.app{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:
   .regions .reg{padding:5px 10px;font-size:14px}
   #chapter h2{font-size:22px}
 }
+
+/* ---------------- calmer, simpler screen ---------------- */
+.bar .gear{background:none;border:1px solid var(--edge);border-radius:99px;width:34px;height:34px;padding:0;font-size:17px;line-height:1;color:var(--ink)}
+.bar-end{gap:10px}
+#x3d .more3d{top:62px}
+#today,.regions .reg small{display:none}
+.live-ro .ratio{display:none}
+.help-steps{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:20px 26px 18px 46px;background:rgba(10,14,22,.92);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:16px;font-size:18px;line-height:1.5;z-index:6;max-width:min(420px,calc(100% - 32px));box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.help-steps li{margin:6px 0}
+.help-steps li::marker{color:#ff8fb3;font-weight:700}
+.help-steps button{display:block;margin:14px 0 0 -20px}
+#credits .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;flex-wrap:wrap}
+#credits .themes{display:flex;gap:6px}
+#credits .themes button{width:22px;height:22px}
+#credits h4{margin:16px 0 4px}
+@media(max-width:760px){
+  .bar{grid-template-areas:"brand end" "nav nav"}
+  #x3d .more3d{top:56px}
+  .help-steps{font-size:16px}
+}
+
+/* dropdown lists: readable on every theme */
+select option{color:#111;background:#fff}

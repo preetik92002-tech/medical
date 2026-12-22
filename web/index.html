@@ -20,13 +20,7 @@
   </nav>
   <div class="bar-end">
     <select id="ui-lang" aria-label="Language" title="Language"></select>
-    <select id="label-lang" aria-label="Label language" title="Label language"></select>
-    <div class="themes" aria-label="Colour theme">
-      <button data-t="night" title="Night"></button><button data-t="paper" title="Paper"></button>
-      <button data-t="white" title="White"></button><button data-t="sage" title="Sage"></button>
-    </div>
-    <button id="credits-btn" class="link" title="Credits and licences" data-i18n="credits">Credits</button>
-    <span class="study" title="For study only. Not for diagnosis or patient care. Content not yet reviewed by a clinician." data-i18n="study">Study only</span>
+    <button id="credits-btn" class="gear" title="Settings and help" aria-label="Settings and help">⚙</button>
   </div>
 </header>
 
@@ -45,17 +39,22 @@
       <div><span>MCP</span><b id="ro-mcp">0°</b><canvas id="sp-mcp" class="sp mcp" width="150" height="34"></canvas></div>
       <div><span>PIP</span><b id="ro-pip">0°</b><canvas id="sp-pip" class="sp pip" width="150" height="34"></canvas></div>
       <div><span>DIP</span><b id="ro-dip">0°</b><canvas id="sp-dip" class="sp dip" width="150" height="34"></canvas></div>
-      <div class="ratio"><span>DIP / PIP</span><b id="ro-ratio">–</b></div>
+      <b id="ro-ratio" hidden></b>
     </div>
+    <ol id="live-help" class="help-steps" hidden>
+      <li data-i18n="h1">Press Start camera</li>
+      <li data-i18n="h2">Show your palm and bend your finger</li>
+      <li data-i18n="h3">Tap a name to learn it</li>
+      <button id="help-ok" class="primary" data-i18n="gotit">Got it</button>
+    </ol>
     <div class="live-foot">
       <div id="live-pipbox" class="live-pip"><video id="live-video" playsinline muted></video><canvas id="live-pip"></canvas></div>
       <div class="live-btns">
         <button id="live-start" class="primary">Start camera</button>
         <button id="live-demo" data-i18n="demo">Demo</button>
         <select id="live-cam" aria-label="Camera" hidden></select>
-        <button id="live-lbl" class="on" title="Show labels" data-i18n="labels">Labels</button>
-        <button id="live-recbtn" title="Record real hand data to train the model">Record</button>
-        <button id="live-keybtn" class="phone-only">Key</button>
+        <button id="live-lbl" class="on" title="Few names / all names / none"><span data-i18n="labels">Labels</span>: <b id="lbl-mode">6</b></button>
+        <button id="live-keybtn" class="phone-only" data-i18n="key">Key</button>
       </div>
     </div>
     <div id="live-tip" class="toast" hidden></div>
@@ -86,12 +85,15 @@
         <option value="lower_limb" data-i18n="lower_limb">Lower limb</option>
         <option value="abdomen_pelvis" data-i18n="abdomen_pelvis">Abdomen and pelvis</option>
       </select>
-      <button id="cam3d" data-i18n="gestures">Gestures</button>
       <button id="reset3d" data-i18n="reset">Reset</button>
+      <label class="chk"><input type="checkbox" id="names3d" checked> <span data-i18n="labels">Labels</span></label>
+      <button id="more3d-btn" aria-expanded="false"><span data-i18n="more">More</span> ▾</button>
+    </div>
+    <div id="more3d" class="tools3d more3d" hidden>
+      <button id="cam3d" data-i18n="gestures">Gestures</button>
       <label class="chk"><input type="checkbox" id="mirror3d"> <span data-i18n="mirror">Mirror</span></label>
       <label class="chk"><input type="checkbox" id="spin3d"> <span data-i18n="spin">Spin</span></label>
       <span class="sep"></span>
-      <label class="chk"><input type="checkbox" id="names3d" checked> <span data-i18n="labels">Labels</span></label>
       <label class="chk"><input type="checkbox" id="l3d-bone" checked> <span data-i18n="bones">Bones</span></label>
       <label class="chk"><input type="checkbox" id="l3d-tendon" checked> <span data-i18n="tendons">Tendons</span></label>
       <label class="chk"><input type="checkbox" id="l3d-nerve" checked> <span data-i18n="nerves">Nerves</span></label>
@@ -152,7 +154,16 @@
 </main>
 
 <dialog id="credits">
-  <h3>Credits</h3>
+  <h3>⚙</h3>
+  <div class="set-row"><span data-i18n="namelang">Part names in</span><select id="label-lang" aria-label="Label language"></select></div>
+  <div class="set-row"><span data-i18n="theme">Colour</span>
+    <div class="themes" aria-label="Colour theme">
+      <button data-t="night" title="Night"></button><button data-t="paper" title="Paper"></button>
+      <button data-t="white" title="White"></button><button data-t="sage" title="Sage"></button>
+    </div>
+  </div>
+  <div class="set-row"><button id="help-again" data-i18n="howto">How to use</button><button id="live-recbtn" data-i18n="record">Record hand data</button></div>
+  <h4 data-i18n="credits">Credits</h4>
   <ul>
     <li>Plates: Gray's Anatomy, 1918 (public domain)</li>
     <li>Real bones: BodyParts3D © DBCLS (CC BY-SA 2.1 JP)</li>
