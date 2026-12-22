@@ -3,6 +3,7 @@ import { createFinger } from "./finger3d.js";
 import { FINGERS, flexion, Movement } from "./hand.js";
 import { startCamera, listCameras } from "./camera.js";
 import { t as tr, onLang, partName } from "./i18n.js";
+import * as R from "./recorder.js";
 
 const NAMES = { index: "Index finger", middle: "Middle finger", ring: "Ring finger", pinky: "Little finger" };
 
@@ -50,6 +51,7 @@ export async function initLive({ $ }) {
         pg.lineWidth = 3; pg.strokeStyle = "rgba(255,255,255,.6)";
         for (const ids of Object.values(FINGERS).concat([[1, 2, 3, 4]])) { pg.beginPath(); pg.moveTo(P[0].x, P[0].y); ids.forEach((i) => pg.lineTo(P[i].x, P[i].y)); pg.stroke(); }
         pg.strokeStyle = "#ff8fb3"; pg.lineWidth = 5; pg.beginPath(); pg.moveTo(P[0].x, P[0].y); [m, p, d, t].forEach((i) => pg.lineTo(P[i].x, P[i].y)); pg.stroke();
+        if (rec) { rec.push(P, info.handedness?.[0]); $("rec-bar").style.width = rec.progress() * 100 + "%"; }
         const mv = model?.predictSmooth(P.map(xyz));
         const name = mv && mv.confidence > 0.6 ? MOVES[mv.movement]?.name : null;
         setStatus(`Hand found · 21 points · ${Math.round(info.fps)} fps` + (name ? ` · ${name}` : ""));
@@ -117,6 +119,21 @@ export async function initLive({ $ }) {
     const x = document.createElement("button"); x.textContent = "×"; x.className = "x"; x.onclick = () => { c.hidden = true; f3d.pick(null); };
     c.append(x, h, la, n); c.hidden = false;
   });
+
+  // ---------------- record real data (points only) for training + testing
+  let rec = null;
+  const recCount = () => ($("rec-count").textContent = `${R.count()} takes saved in this browser`);
+  $("rec-move").replaceChildren(...R.MOVES.map((m) => Object.assign(document.createElement("option"), { value: m, textContent: MOVES[m]?.name || m })));
+  $("live-recbtn").onclick = () => { $("live-rec").hidden = false; recCount(); };
+  $("rec-close").onclick = () => ($("live-rec").hidden = true);
+  $("rec-ok").onchange = (e) => ($("rec-go").disabled = !e.target.checked);
+  $("rec-go").onclick = () => {
+    if (mode !== "camera") return setStatus("Start the camera first");
+    $("rec-go").disabled = true;
+    rec = R.take($("rec-move").value, 3, (n) => { rec = null; $("rec-go").disabled = false; $("rec-bar").style.width = "0"; recCount(); setStatus(n >= 5 ? `Saved ${n} frames` : "Too few frames: keep your hand in view"); });
+  };
+  $("rec-dl").onclick = () => R.download();
+  $("rec-clear").onclick = () => { if (confirm("Delete all recordings in this browser?")) { R.clearAll(); recCount(); } };
 
   const title = () => ($("live-title").textContent = tr(finger) + " · " + tr("fingerlive"));
   onLang(() => { title(); buttons(); });

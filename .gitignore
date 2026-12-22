@@ -8,3 +8,7 @@ __pycache__/
 notes/
 *.pdf
 .cache/
+
+# real hand recordings are personal data: never commit
+data/real/
+ml/report.json

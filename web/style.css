@@ -394,3 +394,11 @@ body.app{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:
   .live-head h2{font-size:18px}
 }
 @media (hover:none){ button,select,.tab{min-height:36px} }
+
+/* record panel */
+.card-float.rec{top:auto;bottom:90px;right:24px}
+.rec .row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.rec .small{font-size:13px;color:var(--ink2)}
+.bar-p{height:6px;border-radius:99px;background:var(--paper2);overflow:hidden}
+.bar-p i{display:block;height:100%;width:0;background:#ff8fb3;transition:width .1s linear}
+@media(max-width:760px){.card-float.rec{bottom:8px;right:8px}}

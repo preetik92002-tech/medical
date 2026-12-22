@@ -12,6 +12,7 @@ Run:  python -m ml.train          (needs numpy: pip install -r ml/requirements.t
 Movements = the 5 tendon-gliding positions used in hand therapy, plus 3 common ones.
 """
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -185,6 +186,22 @@ def main():
     print("Making synthetic hands...")
     X, y, _ = dataset(3000, seed=1)
     Xv, yv, rawv = dataset(500, seed=2)
+    # optional: mix in REAL recorded hands (python -m ml.train --real data/real).
+    # People are split, never frames, so the test never sees a person it trained on.
+    real_val = None
+    if "--real" in sys.argv:
+        from ml.evaluate import load_takes
+        takes = [t for t in load_takes(sys.argv[sys.argv.index("--real") + 1]) if t["label"] in CLASSES]
+        people = sorted({t.get("person", "?") for t in takes})
+        test_people = set(people[::5]) if len(people) > 1 else set()
+        tr = [t for t in takes if t.get("person") not in test_people]
+        real_val = [t for t in takes if t.get("person") in test_people]
+        Xr = [features(P) for t in tr for P in t["frames"]]
+        yr = [CLASSES.index(t["label"]) for t in tr for _ in t["frames"]]
+        if Xr:
+            X = np.concatenate([X] + [np.array(Xr)] * 3)  # real frames count 3x
+            y = np.concatenate([y] + [np.array(yr)] * 3)
+        print(f"  + {len(Xr)} real frames from {len(people) - len(test_people)} people; {len(real_val)} takes held out")
     mean, std = X.mean(0), X.std(0) + 1e-6
     n = lambda A: (A - mean) / std
     print(f"  {len(X)} training hands, {len(Xv)} validation hands, {X.shape[1]} features")
@@ -210,6 +227,10 @@ def main():
                  "architecture": "MLP 25-32-32-8, ReLU, softmax, Adam", "license": "MIT (c) 2026 Preeti"},
     }, separators=(",", ":")), encoding="utf-8")
     print(f"Saved {OUT.relative_to(ROOT)}  ({OUT.stat().st_size // 1024} KB)")
+    if real_val:
+        from ml.evaluate import evaluate
+        rep = evaluate(real_val, MovementModel(OUT))
+        print(f"REAL held-out people: take accuracy {rep['take_accuracy']:.1%}, ECE {rep['ece']:.3f}")
 
     # fixture: a few hands with the server's answer, so tests can check browser = server
     model = MovementModel(OUT)

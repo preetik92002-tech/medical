@@ -54,9 +54,20 @@
         <button id="live-demo" data-i18n="demo">Demo</button>
         <select id="live-cam" aria-label="Camera" hidden></select>
         <button id="live-lbl" class="on" title="Show labels" data-i18n="labels">Labels</button>
+        <button id="live-recbtn" title="Record real hand data to train the model">Record</button>
       </div>
     </div>
     <div id="live-tip" class="toast" hidden></div>
+    <aside id="live-rec" class="card-float rec" hidden>
+      <button class="x" id="rec-close">×</button>
+      <b>Record your hand</b>
+      <p class="small">Only 21 hand points are saved, never video. Data stays in this browser until you download it.</p>
+      <label class="chk"><input type="checkbox" id="rec-ok"> I agree to record my hand points</label>
+      <div class="row"><select id="rec-move" aria-label="Movement"></select><button id="rec-go" class="primary" disabled>Record 3 s</button></div>
+      <div class="bar-p"><i id="rec-bar"></i></div>
+      <p id="rec-count" class="small"></p>
+      <div class="row"><button id="rec-dl">Download</button><button id="rec-clear">Delete all</button></div>
+    </aside>
     <aside id="live-card" class="card-float" hidden></aside>
   </section>
 
