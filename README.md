@@ -35,7 +35,7 @@ Bend your finger in front of the webcam. MedSono measures the **MCP, PIP and DIP
 | **Ask anything** | A smart topic search that understands typos (`scaphiod`), short forms (`AIN`) and everyday words (`knuckle`) |
 | **3D Explore** | Turn, zoom and take apart a 3D hand and wrist with mouse, touch or **hand gestures**. Mirror mode copies your hand live. |
 | **Textbook plates** | Every card shows the real Gray's Anatomy plate, with the chosen bone in yellow. Wrist parts show the carpal tunnel section. |
-| **Real 3D bones** | Switch on *Real bones* in 3D to see a scanned BodyParts3D hand skeleton |
+| **Real 3D regions** | Upper limb, thorax, lower limb, abdomen and pelvis on real BodyParts3D bones. Nerves, vessels and tendons are fitted to landmarks measured on those bones, and every chapter opens its region. |
 | **Camera coach** | Checks light, distance, framing, palm angle and shake, and tells you how to fix each one |
 | **Progress** | Parts explored, chapters mastered, daily streak. Saved only in your browser. |
 | **Quiz** | "Which structure looks like this on ultrasound?" |
@@ -109,6 +109,16 @@ Retrain:
 pip install -r ml/requirements.txt
 python -m ml.train
 ```
+
+## Rebuild the 3D regions
+
+```bash
+pip install -r ml/requirements.txt
+python -m tools.fetch_bodyparts3d   # downloads the real bones to .cache/bp3d
+python -m tools.build_atlas         # writes web/atlas/regions/*.bin and checks every path
+```
+
+The build fails if a nerve or vessel misses its landmark, for example the median nerve and the carpal tunnel, the ulnar nerve and the medial epicondyle, the common peroneal nerve and the fibular neck, or the ureter and the pelvic brim.
 
 ## Tests
 

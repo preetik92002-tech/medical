@@ -67,17 +67,25 @@
 
     <div id="x3d" class="pane">
       <div class="row">
+        <select id="region3d" aria-label="Body region">
+          <option value="hand">Hand (moves with you)</option>
+          <option value="upper_limb">Upper limb · real bones</option>
+          <option value="thorax">Thorax · real bones</option>
+          <option value="lower_limb">Lower limb · real bones</option>
+          <option value="abdomen_pelvis">Abdomen and pelvis · real bones</option>
+        </select>
         <button id="cam3d" class="primary">Use hand gestures</button>
         <button id="reset3d">Reset view</button>
         <label class="chk"><input type="checkbox" id="mirror3d"> Mirror my hand</label>
         <label class="chk"><input type="checkbox" id="spin3d"> Slow spin</label>
-        <label class="chk" title="A real scanned bone model (BodyParts3D)"><input type="checkbox" id="atlas3d"> Real bones</label>
+
       </div>
       <div class="toggles">
         <label><input type="checkbox" id="l3d-bone" checked> Bones</label>
         <label><input type="checkbox" id="l3d-tendon" checked> Tendons</label>
         <label><input type="checkbox" id="l3d-nerve" checked> Nerves</label>
-        <label><input type="checkbox" id="l3d-artery" checked> Arteries</label>
+        <label><input type="checkbox" id="l3d-artery" checked> Vessels</label>
+        <label><input type="checkbox" id="l3d-organ" checked> Organs</label>
         <label><input type="checkbox" id="xray"> X-ray</label>
       </div>
       <div id="stage3d" class="stage3d"><div id="tip3d" class="tip3d" hidden></div>

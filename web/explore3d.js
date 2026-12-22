@@ -11,6 +11,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { FINGERS, THUMB, poseHand, POSES, Movement } from "./hand.js";
 import { startCamera, drawCoach } from "./camera.js";
+import { loadRegion } from "./regions3d.js";
 
 const COL = { bone: 0xf1e6cc, tendon: 0xe8ecf2, nerve: 0xf2c230, artery: 0xd33c32, joint: 0xffcf5a, ret: 0x9fc4ff };
 
@@ -197,52 +198,59 @@ export async function initExplore({ $, onLearn }) {
     const info = INFO[id];
     if (info) onLearn(id, info, finger);
     // fly the camera to the part
-    const m = pickables.find((x) => x.userData.id === id && (!finger || x.userData.finger === finger));
-    if (m) { const box = new THREE.Box3().setFromObject(m); box.getCenter(goal.target); goal.dist = Math.max(0.9, Math.min(2.4, box.getSize(tmp).length() * 3)); }
+    // all visible pieces with this id (a nerve can have several branches); frame them together
+    const ms = pickables.filter((x) => x.userData.id === id && (!finger || x.userData.finger === finger) && visibleObj(x));
+    if (ms.length) {
+      const box = new THREE.Box3();
+      ms.forEach((m) => box.expandByObject(m));
+      box.getCenter(goal.target);
+      goal.dist = Math.max(0.7, Math.min(3.2, box.getSize(tmp).length() * 1.6));
+    }
   }
 
-  // ---------------------------------------------------------------- real bones (BodyParts3D, CC BY-SA 2.1 JP)
-  let atlas = null;
-  function parseSTL(buf) {
-    const dv = new DataView(buf), n = dv.getUint32(80, true);
-    let pos;
-    if (84 + n * 50 === buf.byteLength) { // binary STL: 50 bytes per triangle
-      pos = new Float32Array(n * 9);
-      for (let i = 0; i < n; i++) for (let v = 0; v < 9; v++) pos[i * 9 + v] = dv.getFloat32(84 + i * 50 + 12 + v * 4, true);
-    } else { // ASCII STL
-      const nums = new TextDecoder().decode(buf).match(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g).flatMap((l) => l.split(/\s+/).slice(1).map(Number));
-      pos = new Float32Array(nums);
+  // ---------------------------------------------------------------- body regions: real bones + nerves fitted to them
+  // Built by tools/build_atlas.py from BodyParts3D scans. "hand" is the moving hand model (gestures, mirror).
+  const regions = {};
+  let region = "hand";
+  const LAYERS = ["bone", "tendon", "nerve", "artery", "organ"];
+  const handHOME = { yaw: HOME.yaw, pitch: HOME.pitch, dist: HOME.dist, target: HOME.target.clone() };
+  const layerOn = (k) => !$("l3d-" + k) || $("l3d-" + k).checked;
+  const visibleObj = (m) => { for (let o = m; o; o = o.parent) if (!o.visible) return false; return true; };
+  function applyLayers() {
+    root.visible = region === "hand";
+    for (const k of Object.keys(layers)) layers[k].visible = layerOn(k);
+    for (const [id, r] of Object.entries(regions)) {
+      r.group.visible = id === region;
+      for (const [k, g] of Object.entries(r.layers)) g.visible = layerOn(k);
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.computeVertexNormals();
-    return g;
+    const xr = $("xray").checked;
+    [layers.bone, ...Object.values(regions).map((r) => r.layers.bone).filter(Boolean)].forEach((g) =>
+      g.traverse((m) => { if (m.material) { m.material.opacity = xr ? 0.32 : 1; m.material.depthWrite = !xr; } }));
   }
-  async function showAtlas(on) {
-    layers.bone.visible = !on && $("l3d-bone").checked;
-    if (on && !atlas) {
-      $("gest").textContent = "Loading real bone model (750 KB)...";
-      const g = parseSTL(await fetch("/atlas/hand_bones.stl").then((r) => r.arrayBuffer()));
-      g.rotateX(Math.PI / 2); // BodyParts3D is z-up with the fingers pointing down
-      g.computeBoundingBox();
-      const box = g.boundingBox, size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-      const k = 1.75 / size.y; // as tall as our hand model
-      g.translate(-c.x, -c.y, -c.z); g.scale(k, k, k);
-      atlas = new THREE.Mesh(g, mat(COL.bone, { roughness: 0.6, side: THREE.DoubleSide }));
-      atlas.position.set(0, 0.6, 0);
-      atlas.userData = { id: "hand_bones", kind: "bone" };
-      root.add(atlas); pickables.push(atlas);
-      INFO.hand_bones = { name: "Bones of the hand (real model)", type: "bone", summary: "27 bones: 8 carpals, 5 metacarpals and 14 phalanges. This is a real scanned model from BodyParts3D.",
-        action: "Turn it and zoom in to see the joint surfaces.", clinical: "Count the carpals on this model: scaphoid, lunate, triquetrum, pisiform, trapezium, trapezoid, capitate, hamate." };
-      $("gest").textContent = "Real bones: BodyParts3D (DBCLS), CC BY-SA 2.1 Japan.";
+  async function showRegion(id, focusId) {
+    if (id !== "hand" && !regions[id]) {
+      $("gest").textContent = "Loading the real bones...";
+      const r = await loadRegion(id);
+      Object.assign(INFO, r.info);
+      for (const m of r.head.meshes) if (m.drawn) INFO[m.id] = { ...INFO[m.id], note: "Drawn by MedSono between the real elbow and wrist, because no free scan of this bone exists." };
+      scene.add(r.group);
+      pickables.push(...r.pickables);
+      regions[id] = r;
     }
-    if (atlas) atlas.visible = on;
+    region = id;
+    $("region3d").value = id;
+    if (id !== "hand" && $("mirror3d").checked) { $("mirror3d").checked = false; REST.forEach((p, i) => P[i].copy(p)); updateRig(); }
+    $("mirror3d").disabled = id !== "hand";
+    const home = id === "hand" ? handHOME : { yaw: 0.45, pitch: 0.1, dist: 3.3, target: new THREE.Vector3() };
+    Object.assign(HOME, { ...home, target: home.target.clone() });
+    reset();
+    applyLayers();
+    $("gest").textContent = id === "hand" ? "" : regions[id].head.credits;
+    if (focusId && INFO[focusId]) select(focusId);
   }
-  $("atlas3d").onchange = (e) => showAtlas(e.target.checked).catch((err) => ($("gest").textContent = "Could not load the bone model: " + err.message));
-
-  // layer toggles + x-ray
-  for (const k of Object.keys(layers)) $("l3d-" + k).onchange = (e) => (layers[k].visible = e.target.checked && !(k === "bone" && $("atlas3d").checked));
-  $("xray").onchange = (e) => layers.bone.traverse((m) => m.material && (m.material.opacity = e.target.checked ? 0.35 : 1, m.material.depthWrite = !e.target.checked));
+  $("region3d").onchange = (e) => showRegion(e.target.value).catch((err) => ($("gest").textContent = "Could not load this region: " + err.message));
+  for (const k of LAYERS) if ($("l3d-" + k)) $("l3d-" + k).onchange = applyLayers;
+  $("xray").onchange = applyLayers;
   $("reset3d").onclick = reset;
   $("spin3d").onchange = () => {};
 
@@ -331,5 +339,9 @@ export async function initExplore({ $, onLearn }) {
     renderer.render(scene, cam);
   })();
 
-  return { focus: (id) => INFO[id] && select(id), snapshot: () => renderer.domElement.toDataURL("image/png") };
+  return {
+    focus: (id) => (INFO[id] ? select(id) : null),
+    showRegion,
+    snapshot: () => renderer.domElement.toDataURL("image/png"),
+  };
 }

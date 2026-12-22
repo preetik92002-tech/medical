@@ -119,9 +119,10 @@ document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => showTab(b.da
 // open any thing from anywhere: a wrist structure, a hand part in 3D, a movement in the lab
 async function open(view, id) {
   if (view === "wrist") { await showTab("info"); if (id && state.items.some((s) => s.id === id)) select(id); }
-  else if (view === "hand3d") { await showTab("x3d"); const ex = await explore; ex?.focus(id); }
+  else if (view === "hand3d") { await showTab("x3d"); const ex = await explore; await ex?.showRegion("hand"); ex?.focus(id); }
+  else if (view?.startsWith("region:")) { await showTab("x3d"); const ex = await explore; await ex?.showRegion(view.slice(7), id); }
   else if (view === "lab") { await showTab("hand"); }
-  else await showTab("topics");
+  else { await showTab("topics"); if (id) (await topicsApi)?.showChapter(id); }
 }
 
 function show3dCard(id, info, finger) {
@@ -135,13 +136,18 @@ function show3dCard(id, info, finger) {
   add("p", info.action && "Action: " + info.action);
   add("p", typeof info.ultrasound === "string" ? "On ultrasound: " + info.ultrasound : info.ultrasound?.look && "On ultrasound: " + info.ultrasound.look);
   add("p", info.clinical, "clin");
+  add("p", info.note, "plate");
   const fig = plateFor(id, !!info.ultrasound?.look); if (fig) c.appendChild(fig);
+  if (info.chapter) { // jump to the syllabus chapter for this part
+    const b = document.createElement("button"); b.className = "primary"; b.textContent = "Read the chapter";
+    b.onclick = () => open("topics", info.chapter); c.appendChild(b);
+  }
 }
 import { plateFor } from "./atlas.js";
 
 import { initTopics } from "./topics.js";
 import { seen, quiz as quizScore } from "./progress.js";
-initTopics({ $, open }).catch((e) => { $("chapter").hidden = false; $("chapter").textContent = "Could not load topics: " + e.message; });
+const topicsApi = initTopics({ $, open }).catch((e) => { $("chapter").hidden = false; $("chapter").textContent = "Could not load topics: " + e.message; });
 const startTab = location.hash.slice(1);
 if (["info", "topics", "hand", "x3d", "quiz"].includes(startTab)) showTab(startTab);
 

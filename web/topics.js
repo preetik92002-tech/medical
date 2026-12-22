@@ -46,6 +46,13 @@ export async function initTopics({ $, open }) {
       go.onclick = () => open(c.link.view, c.link.focus);
       box.appendChild(go);
     }
+    // every chapter can open its body region in 3D (real bones + fitted nerves and vessels)
+    const R3D = { upper_limb: "upper_limb", thorax: "thorax", lower_limb: "lower_limb", abdomen: "abdomen_pelvis" };
+    if (R3D[c.regionId]) {
+      const go3 = el("button", "", `See the ${c.region.toLowerCase()} in 3D`);
+      go3.onclick = () => open("region:" + R3D[c.regionId]);
+      box.appendChild(go3);
+    }
     // viva flashcards: think, reveal, then be honest with yourself
     box.appendChild(el("h4", "", "Viva practice"));
     let known = 0, answered = 0;
