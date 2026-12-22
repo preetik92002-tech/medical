@@ -2,6 +2,7 @@
 import { createFinger } from "./finger3d.js";
 import { FINGERS, flexion, Movement } from "./hand.js";
 import { startCamera, listCameras } from "./camera.js";
+import { t as tr, onLang, partName } from "./i18n.js";
 
 const NAMES = { index: "Index finger", middle: "Middle finger", ring: "Ring finger", pinky: "Little finger" };
 
@@ -92,7 +93,7 @@ export async function initLive({ $ }) {
     else if (performance.now() - tipT > 1500) el.hidden = true;
   }
   function buttons() {
-    $("live-start").textContent = mode === "camera" ? "Stop camera" : "Start camera";
+    $("live-start").textContent = tr(mode === "camera" ? "stopcam" : "start");
     $("live-demo").classList.toggle("on", mode === "demo");
     $("live-pipbox").classList.toggle("on", mode === "camera");
   }
@@ -102,22 +103,23 @@ export async function initLive({ $ }) {
   document.querySelectorAll("#live-fingers button").forEach((b) => (b.onclick = () => {
     finger = b.dataset.f;
     document.querySelectorAll("#live-fingers button").forEach((x) => x.classList.toggle("on", x === b));
-    $("live-title").textContent = NAMES[finger] + " live";
+    title();
   }));
-  $("live-lang").onclick = (e) => { const la = e.target.textContent === "EN"; f3d.setLang(la ? "en" : "la"); e.target.textContent = la ? "LA" : "EN"; };
-  $("live-lbl").onclick = (e) => { const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on); f3d.setLabels(on); };
+ $("live-lbl").onclick = (e) => { const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on); f3d.setLabels(on); };
 
   // tap a label -> a small card
   f3d.onPick((p) => {
     const c = $("live-card");
     c.replaceChildren();
-    const h = document.createElement("b"); h.textContent = p[2];
+    const h = document.createElement("b"); h.textContent = partName(p[0], p[2]);
     const la = document.createElement("i"); la.textContent = p[1];
     const n = document.createElement("p"); n.textContent = p[6];
     const x = document.createElement("button"); x.textContent = "×"; x.className = "x"; x.onclick = () => { c.hidden = true; f3d.pick(null); };
     c.append(x, h, la, n); c.hidden = false;
   });
 
+  const title = () => ($("live-title").textContent = tr(finger) + " · " + tr("fingerlive"));
+  onLang(() => { title(); buttons(); });
   readouts();
   demoOn(); // something moves at once, without asking for the camera
   return { stop };

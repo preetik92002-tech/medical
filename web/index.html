@@ -12,19 +12,21 @@
 <header class="bar">
   <a class="brand" href="#live"><img src="logo.svg" alt=""><h1>MedSono</h1></a>
   <nav role="tablist" aria-label="Views">
-    <button class="tab on" data-tab="live">Live</button>
+    <button class="tab on" data-tab="live" data-i18n="live">Live</button>
     <button class="tab" data-tab="x3d">3D</button>
-    <button class="tab" data-tab="topics">Topics</button>
-    <button class="tab" data-tab="info">Wrist</button>
-    <button class="tab" data-tab="quiz">Quiz</button>
+    <button class="tab" data-tab="topics" data-i18n="topics">Topics</button>
+    <button class="tab" data-tab="info" data-i18n="wrist">Wrist</button>
+    <button class="tab" data-tab="quiz" data-i18n="quiz">Quiz</button>
   </nav>
   <div class="bar-end">
+    <select id="ui-lang" aria-label="Language" title="Language"></select>
+    <select id="label-lang" aria-label="Label language" title="Label language"></select>
     <div class="themes" aria-label="Colour theme">
       <button data-t="night" title="Night"></button><button data-t="paper" title="Paper"></button>
       <button data-t="white" title="White"></button><button data-t="sage" title="Sage"></button>
     </div>
-    <button id="credits-btn" class="link" title="Credits and licences">Credits</button>
-    <span class="study" title="For study only. Not for diagnosis or patient care. Content not yet reviewed by a clinician.">Study only</span>
+    <button id="credits-btn" class="link" title="Credits and licences" data-i18n="credits">Credits</button>
+    <span class="study" title="For study only. Not for diagnosis or patient care. Content not yet reviewed by a clinician." data-i18n="study">Study only</span>
   </div>
 </header>
 
@@ -36,7 +38,7 @@
       <h2 id="live-title">Index finger live</h2>
       <p id="live-status">Demo</p>
       <div id="live-fingers" class="chips">
-        <button data-f="index" class="on">Index</button><button data-f="middle">Middle</button><button data-f="ring">Ring</button><button data-f="pinky">Little</button>
+        <button data-f="index" class="on" data-i18n="index">Index</button><button data-f="middle" data-i18n="middle">Middle</button><button data-f="ring" data-i18n="ring">Ring</button><button data-f="pinky" data-i18n="pinky">Little</button>
       </div>
     </div>
     <div class="live-ro">
@@ -49,10 +51,9 @@
       <div id="live-pipbox" class="live-pip"><video id="live-video" playsinline muted></video><canvas id="live-pip"></canvas></div>
       <div class="live-btns">
         <button id="live-start" class="primary">Start camera</button>
-        <button id="live-demo">Demo</button>
+        <button id="live-demo" data-i18n="demo">Demo</button>
         <select id="live-cam" aria-label="Camera" hidden></select>
-        <button id="live-lbl" class="on" title="Show labels">Labels</button>
-        <button id="live-lang" title="Latin or English labels">EN</button>
+        <button id="live-lbl" class="on" title="Show labels" data-i18n="labels">Labels</button>
       </div>
     </div>
     <div id="live-tip" class="toast" hidden></div>
@@ -66,23 +67,24 @@
     </div>
     <div class="tools3d">
       <select id="region3d" aria-label="Body region">
-        <option value="hand">Hand</option>
-        <option value="upper_limb">Upper limb</option>
-        <option value="thorax">Thorax</option>
-        <option value="lower_limb">Lower limb</option>
-        <option value="abdomen_pelvis">Abdomen and pelvis</option>
+        <option value="hand" data-i18n="hand">Hand</option>
+        <option value="upper_limb" data-i18n="upper_limb">Upper limb</option>
+        <option value="thorax" data-i18n="thorax">Thorax</option>
+        <option value="lower_limb" data-i18n="lower_limb">Lower limb</option>
+        <option value="abdomen_pelvis" data-i18n="abdomen_pelvis">Abdomen and pelvis</option>
       </select>
-      <button id="cam3d">Gestures</button>
-      <button id="reset3d">Reset</button>
-      <label class="chk"><input type="checkbox" id="mirror3d"> Mirror</label>
-      <label class="chk"><input type="checkbox" id="spin3d"> Spin</label>
+      <button id="cam3d" data-i18n="gestures">Gestures</button>
+      <button id="reset3d" data-i18n="reset">Reset</button>
+      <label class="chk"><input type="checkbox" id="mirror3d"> <span data-i18n="mirror">Mirror</span></label>
+      <label class="chk"><input type="checkbox" id="spin3d"> <span data-i18n="spin">Spin</span></label>
       <span class="sep"></span>
-      <label class="chk"><input type="checkbox" id="l3d-bone" checked> Bones</label>
-      <label class="chk"><input type="checkbox" id="l3d-tendon" checked> Tendons</label>
-      <label class="chk"><input type="checkbox" id="l3d-nerve" checked> Nerves</label>
-      <label class="chk"><input type="checkbox" id="l3d-artery" checked> Vessels</label>
-      <label class="chk"><input type="checkbox" id="l3d-organ" checked> Organs</label>
-      <label class="chk"><input type="checkbox" id="xray"> X-ray</label>
+      <label class="chk"><input type="checkbox" id="names3d" checked> <span data-i18n="labels">Labels</span></label>
+      <label class="chk"><input type="checkbox" id="l3d-bone" checked> <span data-i18n="bones">Bones</span></label>
+      <label class="chk"><input type="checkbox" id="l3d-tendon" checked> <span data-i18n="tendons">Tendons</span></label>
+      <label class="chk"><input type="checkbox" id="l3d-nerve" checked> <span data-i18n="nerves">Nerves</span></label>
+      <label class="chk"><input type="checkbox" id="l3d-artery" checked> <span data-i18n="vessels">Vessels</span></label>
+      <label class="chk"><input type="checkbox" id="l3d-organ" checked> <span data-i18n="organs">Organs</span></label>
+      <label class="chk"><input type="checkbox" id="xray"> <span data-i18n="xray">X-ray</span></label>
     </div>
     <p id="gest" class="toast toast-low" aria-live="polite"></p>
     <article id="card3d" class="card-float" hidden></article>
@@ -91,7 +93,7 @@
   <!-- TOPICS: the syllabus -->
   <section id="topics" class="pane scroll">
     <div class="col">
-      <input id="ask" type="search" placeholder="Search any topic" aria-label="Search any topic" autocomplete="off">
+      <input id="ask" type="search" placeholder="Search any topic" data-i18n-ph="search" aria-label="Search any topic" autocomplete="off">
       <ul id="answers"></ul>
       <div id="regions" class="regions"></div>
       <ol id="chapters" class="chapters"></ol>
@@ -130,7 +132,7 @@
   <!-- QUIZ -->
   <section id="quiz" class="pane scroll">
     <div class="col">
-      <button id="newquiz" class="primary">New quiz</button>
+      <button id="newquiz" class="primary" data-i18n="newquiz">New quiz</button>
       <div id="qbox"></div>
     </div>
   </section>

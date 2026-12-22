@@ -6,6 +6,7 @@
 // "off" toward the back of the finger (+) or the palm (-). Bending only changes
 // the centre line, so every layer stays in the right place at any angle.
 import * as THREE from "./vendor/three.module.min.js";
+import { labelLang, NAMES } from "./i18n.js";
 
 const S0 = -1.3, S_PIP = 1.0, S_DIP = 1.62, S_END = 2.12, W = 0.16, DS = 0.02;
 const R = (s) => 0.44 - 0.07 * Math.min(1, Math.max(0, s / 2.1));
@@ -157,7 +158,7 @@ export function createFinger(host, svg) {
   el.addEventListener("dblclick", () => Object.assign(view, { yaw: -0.38, pitch: 0.22, dist: 6.2 }));
 
   // ------------------------------------------------ labels with leader lines (SVG over the canvas)
-  let lang = "la", showLabels = true, hot = null, onPick = () => {};
+  let showLabels = true, hot = null, onPick = () => {};
   const NS = "http://www.w3.org/2000/svg";
   function drawLabels(w, h) {
     svg.replaceChildren();
@@ -169,6 +170,18 @@ export function createFinger(host, svg) {
       return { p, x: (q.x + 1) / 2 * w, y: (1 - q.y) / 2 * h };
     });
     const fs = Math.max(11, Math.min(15, w / 90)), gap = fs * 1.7;
+    if (w < 640) { // phone: numbered dots, tap one to open its card
+      proj.forEach((a, i) => {
+        const on = hot === a.p[0];
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", a.x); c.setAttribute("cy", a.y); c.setAttribute("r", on ? 10 : 8.5); c.setAttribute("class", "num-dot" + (on ? " on" : ""));
+        const n = document.createElementNS(NS, "text");
+        n.setAttribute("x", a.x); n.setAttribute("y", a.y + 3.6); n.setAttribute("class", "num-text"); n.textContent = i + 1;
+        c.addEventListener("click", () => pick(a.p[0]));
+        svg.append(c, n);
+      });
+      return;
+    }
     for (const side of ["top", "bottom"]) {
       const g = proj.filter((a) => a.p[5] === side).sort((a, b) => a.x - b.x);
       if (!g.length) continue;
@@ -186,7 +199,7 @@ export function createFinger(host, svg) {
         const t = document.createElementNS(NS, "text");
         t.setAttribute("x", tx); t.setAttribute("y", row + fs * 0.35); t.setAttribute("font-size", fs);
         t.setAttribute("class", "lead-text" + (on ? " on" : ""));
-        t.textContent = lang === "la" ? a.p[1] : a.p[2];
+        t.textContent = labelLang() === "la" ? a.p[1] : labelLang() === "hi" ? (NAMES[a.p[0]]?.[1] || a.p[2]) : a.p[2];
         t.addEventListener("click", () => pick(a.p[0]));
         t.addEventListener("pointerenter", () => setHot(a.p[0]));
         t.addEventListener("pointerleave", () => setHot(null));
@@ -230,8 +243,7 @@ export function createFinger(host, svg) {
 
   return {
     setAngles,
-    setLang: (l) => (lang = l),
-    setLabels: (on) => (showLabels = on),
+   setLabels: (on) => (showLabels = on),
     onPick: (f) => (onPick = f),
     pick,
     dispose: () => { alive = false; renderer.dispose(); },

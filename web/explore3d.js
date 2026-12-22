@@ -12,6 +12,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { FINGERS, THUMB, poseHand, POSES, Movement } from "./hand.js";
 import { startCamera, drawCoach } from "./camera.js";
 import { loadRegion } from "./regions3d.js";
+import { partName } from "./i18n.js";
 
 const COL = { bone: 0xf1e6cc, tendon: 0xe8ecf2, nerve: 0xf2c230, artery: 0xd33c32, joint: 0xffcf5a, ret: 0x9fc4ff };
 
@@ -245,7 +246,8 @@ export async function initExplore({ $, onLearn }) {
     Object.assign(HOME, { ...home, target: home.target.clone() });
     reset();
     applyLayers();
-    $("gest").textContent = id === "hand" ? "" : regions[id].head.credits;
+    $("gest").textContent = id === "hand" ? "" : "Bones: BodyParts3D © DBCLS · CC BY-SA 2.1 JP";
+    clearTimeout(showRegion.t); showRegion.t = setTimeout(() => ($("gest").textContent = ""), 5000);
     if (focusId && INFO[focusId]) select(focusId);
   }
   $("region3d").onchange = (e) => showRegion(e.target.value).catch((err) => ($("gest").textContent = "Could not load this region: " + err.message));
@@ -319,10 +321,85 @@ export async function initExplore({ $, onLearn }) {
 
   // ---------------------------------------------------------------- render loop
   function resize() {
-    const w = host.clientWidth, h = Math.max(320, Math.min(640, w * 0.72));
-    renderer.setSize(w, h, false); renderer.domElement.style.width = "100%"; renderer.domElement.style.height = h + "px";
+    const w = host.clientWidth || 300, h = host.clientHeight || Math.round(w * 0.72); // fill the screen
+    renderer.setSize(w, h, false); renderer.domElement.style.width = "100%"; renderer.domElement.style.height = "100%";
     cam.aspect = w / h; cam.updateProjectionMatrix();
   }
+
+  // ---------------------------------------------------------------- atlas labels with pointer lines
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "live-labels"); host.appendChild(svg);
+  let showNames = true;
+  const v3 = new THREE.Vector3();
+  function anchorOf(m) {
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    return m.geometry.boundingBox.getCenter(v3).applyMatrix4(m.matrixWorld);
+  }
+  function drawLabels() {
+    const w = host.clientWidth, h = host.clientHeight, NS = "http://www.w3.org/2000/svg";
+    svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    if (!showNames) return;
+    const seenIds = new Set(), items = [];
+    for (const m of pickables) {
+      const id = m.userData.id;
+      if (seenIds.has(id) || m.geometry.type === "SphereGeometry" && m.userData.kind !== "joint" || !visibleObj(m) || !INFO[id]) continue;
+      if (m.userData.finger && m.userData.finger !== "index" && m.userData.finger !== "thumb") continue;
+      seenIds.add(id);
+      const q = anchorOf(m).project(cam);
+      if (q.z > 1 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1) continue;
+      items.push({ id, x: (q.x + 1) / 2 * w, y: (1 - q.y) / 2 * h });
+    }
+    const small = w < 700, fs = small ? 11 : Math.max(11, Math.min(14, w / 110)), gap = fs * 1.45;
+    if (w < 640) { // phone: numbered dots, tap one to open its card
+      items.forEach((a, i) => {
+        const on = a.id === selected;
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", a.x); c.setAttribute("cy", a.y); c.setAttribute("r", on ? 10 : 8.5); c.setAttribute("class", "num-dot" + (on ? " on" : ""));
+        const n = document.createElementNS(NS, "text");
+        n.setAttribute("x", a.x); n.setAttribute("y", a.y + 3.6); n.setAttribute("class", "num-text"); n.textContent = i + 1;
+        c.addEventListener("click", () => select(a.id));
+        svg.append(c, n);
+      });
+      return;
+    }
+    const cx = items.reduce((s, a) => s + a.x, 0) / (items.length || 1);
+    // label columns sit just outside the model's outline on screen
+    const xs = items.map((a) => a.x);
+    let left = Math.min(...xs) - 30, right = Math.max(...xs) + 30;
+    const grp = region === "hand" ? root : regions[region]?.group;
+    if (grp) {
+      const bb = (grp.userData.bb ||= new THREE.Box3().setFromObject(grp)), sx = [];
+      for (let i = 0; i < 8; i++) sx.push(((v3.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).project(cam).x + 1) / 2) * w);
+      left = Math.max(170, Math.min(left, Math.min(...sx) - 14));
+      right = Math.min(w - 170, Math.max(right, Math.max(...sx) + 14));
+    }
+    for (const side of [-1, 1]) {
+      const g = items.filter((a) => (side < 0 ? a.x < cx : a.x >= cx)).sort((a, b) => a.y - b.y);
+      let y = small ? 140 : 70;
+      for (const a of g) {
+        a.ly = Math.max(a.y, y); y = a.ly + gap;
+      }
+      const over = y - gap - (h - 20); // push the column up if it runs off the bottom
+      if (over > 0) g.forEach((a) => (a.ly -= over));
+      const tx = side < 0 ? Math.max(8, left) : Math.min(w - 8, right);
+      for (const a of g) {
+        const on = a.id === selected || a.id === hovered?.userData.id;
+        const line = document.createElementNS(NS, "polyline");
+        line.setAttribute("points", `${a.x},${a.y} ${tx - side * 10},${a.ly} ${tx - side * 2},${a.ly}`);
+        line.setAttribute("class", "lead" + (on ? " on" : ""));
+        const dot = document.createElementNS(NS, "circle");
+        dot.setAttribute("cx", a.x); dot.setAttribute("cy", a.y); dot.setAttribute("r", on ? 3.6 : 2.2); dot.setAttribute("class", "lead-dot" + (on ? " on" : ""));
+        const t = document.createElementNS(NS, "text");
+        t.setAttribute("x", tx + side * 4); t.setAttribute("y", a.ly + fs * 0.35); t.setAttribute("font-size", fs);
+        t.setAttribute("text-anchor", side < 0 ? "end" : "start");
+        t.setAttribute("class", "lead-text" + (on ? " on" : ""));
+        t.textContent = partName(a.id, INFO[a.id].name);
+        t.addEventListener("click", () => select(a.id));
+        svg.append(line, dot, t);
+      }
+    }
+  }
+  $("names3d").onchange = (e) => (showNames = e.target.checked);
   new ResizeObserver(resize).observe(host); resize();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let visible = true;
@@ -337,6 +414,7 @@ export async function initExplore({ $, onLearn }) {
       m.material.emissive?.setHex(hot ? 0x553300 : 0x000000);
     });
     renderer.render(scene, cam);
+    drawLabels();
   })();
 
   return {

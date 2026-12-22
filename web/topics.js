@@ -1,6 +1,7 @@
 // topics.js - the syllabus browser + "Ask a topic" + viva flashcards.
 // Learn -> test yourself -> see it mastered. That last step is what makes learning feel good.
 import { seen, master, isMastered, onProgress, summary } from "./progress.js";
+import { t } from "./i18n.js";
 
 export async function initTopics({ $, open }) {
   const data = await fetch("/api/topics").then((r) => r.json());
@@ -38,7 +39,7 @@ export async function initTopics({ $, open }) {
     box.appendChild(el("span", "badge", c.region));
     box.appendChild(el("h2", "", c.title));
     const tl = el("p", "subtopics", c.topics.join(" · ")); box.appendChild(tl);
-    box.appendChild(el("h4", "", "Key points"));
+    box.appendChild(el("h4", "", t("keypoints")));
     const ol = el("ol", "keys"); c.key.forEach((k) => ol.appendChild(el("li", "", k))); box.appendChild(ol);
     box.appendChild(el("p", "clin", c.clinical));
     if (c.link) {
@@ -49,12 +50,12 @@ export async function initTopics({ $, open }) {
     // every chapter can open its body region in 3D (real bones + fitted nerves and vessels)
     const R3D = { upper_limb: "upper_limb", thorax: "thorax", lower_limb: "lower_limb", abdomen: "abdomen_pelvis" };
     if (R3D[c.regionId]) {
-      const go3 = el("button", "", `See the ${c.region.toLowerCase()} in 3D`);
+      const go3 = el("button", "", t("see3d"));
       go3.onclick = () => open("region:" + R3D[c.regionId]);
       box.appendChild(go3);
     }
     // viva flashcards: think, reveal, then be honest with yourself
-    box.appendChild(el("h4", "", "Viva practice"));
+    box.appendChild(el("h4", "", t("viva")));
     let known = 0, answered = 0;
     const result = el("p", "vivares");
     c.viva.forEach((v) => {
@@ -62,8 +63,8 @@ export async function initTopics({ $, open }) {
       card.appendChild(el("p", "q", v.q));
       const ans = el("p", "a", v.a); ans.hidden = true; card.appendChild(ans);
       const row = el("div", "row");
-      const show = el("button", "", "Show answer");
-      const yes = el("button", "ok", "I knew it"), no = el("button", "bad", "Not yet");
+      const show = el("button", "", t("showans"));
+      const yes = el("button", "ok", t("knew")), no = el("button", "bad", t("notyet"));
       yes.hidden = no.hidden = true;
       show.onclick = () => { ans.hidden = false; show.hidden = true; yes.hidden = no.hidden = false; };
       const mark = (k) => () => {

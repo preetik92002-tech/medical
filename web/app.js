@@ -183,5 +183,15 @@ $("errbar").onclick = () => ($("errbar").hidden = true);
 addEventListener("error", (e) => showErr(e.message));
 addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || e.reason));
 initLive({ $ }).catch((e) => showErr(e.message));
+$("credits-btn").onclick = () => $("credits").showModal();
+
+// ------------------------------------------------------------------ languages
+import { UI_LANGS, LABEL_LANGS, uiLang, labelLang, setUi, setLabelLang } from "./i18n.js";
+for (const [sel, langs, cur, set] of [["ui-lang", UI_LANGS, uiLang(), setUi], ["label-lang", LABEL_LANGS, labelLang(), setLabelLang]]) {
+  $(sel).replaceChildren(...Object.entries(langs).map(([k, v]) => Object.assign(document.createElement("option"), { value: k, textContent: (sel === "label-lang" ? "Aa · " : "") + v })));
+  $(sel).value = cur;
+  $(sel).onchange = (e) => set(e.target.value);
+}
+setUi(uiLang());
 
 load().catch((e) => { $("card").textContent = "Could not load data: " + e.message; });
