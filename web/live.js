@@ -162,6 +162,6 @@ export async function initLive({ $ }) {
   const title = () => ($("live-title").textContent = tr(finger) + " · " + tr("fingerlive"));
   onLang(() => { title(); buttons(); });
   readouts();
-  demoOn(); // something moves at once, without asking for the camera
-  return { stop };
+  // the demo starts when the Live screen is opened (not on the home page: saves phone battery)
+  return { stop, show: () => mode === "idle" && demoOn(), hide: () => mode === "demo" && stop() };
 }

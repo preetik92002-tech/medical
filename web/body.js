@@ -104,9 +104,10 @@ export async function initBody({ $, open }) {
       let lastT = -1;
       const loop = () => {
         if (mode !== "camera") return;
-        if (video.currentTime !== lastT) {
+        if (video.currentTime !== lastT && video.videoWidth > 0 && video.videoHeight > 0 && video.readyState >= 2) {
           lastT = video.currentTime;
-          const res = tracker.detectForVideo(video, performance.now());
+          let res;
+          try { res = tracker.detectForVideo(video, performance.now()); } catch (e) { console.warn("pose skipped a frame:", e.message); requestAnimationFrame(loop); return; }
           const L = res.landmarks?.[0];
           size(video.videoWidth, video.videoHeight);
           if (L) frame(L.map((q) => ({ x: (1 - q.x) * cv.width, y: q.y * cv.height, v: q.visibility ?? 1 })), true);
@@ -184,15 +185,53 @@ export async function initBody({ $, open }) {
     const ms = mid("lsh", "rsh"), mh = mid("lhip", "rhip");
     const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
-    // 1) skin silhouette (soft), so the figure reads as a body, not sticks
-    g.lineCap = "round"; g.lineJoin = "round";
-    g.strokeStyle = live ? "rgba(240,163,189,.16)" : "rgba(240,163,189,.22)";
-    const limb = (a, b, w) => { if (!ok(a) || !ok(b)) return; g.lineWidth = w; g.beginPath(); g.moveTo(S[P[a]].x, S[P[a]].y); g.lineTo(S[P[b]].x, S[P[b]].y); g.stroke(); };
-    for (const s of ["l", "r"]) { limb(s + "sh", s + "el", sw * 0.34); limb(s + "el", s + "wr", sw * 0.26); limb(s + "hip", s + "kn", sw * 0.46); limb(s + "kn", s + "an", sw * 0.32); }
-    g.fillStyle = g.strokeStyle;
-    g.beginPath(); [S[P.lsh], S[P.rsh], S[P.rhip], S[P.lhip]].forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); g.fill();
+    // 1) skin: a shaded human outline (tapered limbs, shaped trunk, neck, head, hands, feet)
+    const A0 = live ? 0.34 : 0.55; // see-through on the camera, fuller in the demo
+    const skin = (p, q, r) => { // light falls from the upper left
+      const grd = g.createLinearGradient(p.x - r, p.y - r, p.x + r, p.y + r);
+      grd.addColorStop(0, `rgba(246,205,180,${A0})`); grd.addColorStop(0.55, `rgba(222,166,138,${A0})`); grd.addColorStop(1, `rgba(160,104,84,${A0})`);
+      return grd;
+    };
+    const taper = (p, q, r0, r1) => { // a limb: wide at the top, narrow below, round ends
+      const dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, a = Math.atan2(dy, dx);
+      g.beginPath();
+      g.moveTo(p.x + nx * r0, p.y + ny * r0);
+      g.quadraticCurveTo(p.x + dx * 0.4 + nx * r0 * 1.08, p.y + dy * 0.4 + ny * r0 * 1.08, q.x + nx * r1, q.y + ny * r1);
+      g.arc(q.x, q.y, r1, a + Math.PI / 2, a - Math.PI / 2, true);
+      g.quadraticCurveTo(p.x + dx * 0.4 - nx * r0 * 1.08, p.y + dy * 0.4 - ny * r0 * 1.08, p.x - nx * r0, p.y - ny * r0);
+      g.arc(p.x, p.y, r0, a - Math.PI / 2, a + Math.PI / 2, true);
+      g.closePath(); g.fillStyle = skin(p, q, (r0 + r1) * 2); g.fill();
+    };
+    const pt = (k) => S[P[k]];
+    for (const s of ["l", "r"]) {
+      if (ok(s + "hip") && ok(s + "kn")) taper(pt(s + "hip"), pt(s + "kn"), sw * 0.2, sw * 0.12);
+      if (ok(s + "kn") && ok(s + "an")) taper(pt(s + "kn"), pt(s + "an"), sw * 0.13, sw * 0.07);
+      if (ok(s + "an")) { const a = pt(s + "an"); g.fillStyle = skin(a, a, sw * 0.2); g.beginPath(); g.ellipse(a.x + (a.x < ms.x ? -1 : 1) * sw * 0.04, a.y + sw * 0.05, sw * 0.12, sw * 0.06, 0, 0, 7); g.fill(); }
+    }
+    // trunk: shoulders -> waist -> hips, with curved sides
+    const L_ = pt("lsh"), R_ = pt("rsh"), LH = pt("lhip"), RH = pt("rhip");
+    const waist = (a, b, k) => ({ x: a.x + (b.x - a.x) * 0.62 + (a.x < ms.x ? 1 : -1) * sw * k, y: a.y + (b.y - a.y) * 0.62 });
+    g.beginPath(); g.moveTo(L_.x, L_.y - sw * 0.04);
+    g.quadraticCurveTo(ms.x, ms.y - sw * 0.12, R_.x, R_.y - sw * 0.04);
+    g.quadraticCurveTo(R_.x + (R_.x - ms.x) * 0.12, (R_.y + RH.y) / 2 - sw * 0.2, waist(R_, RH, 0.1).x, waist(R_, RH, 0.1).y);
+    g.quadraticCurveTo(RH.x + (RH.x - mh.x) * 0.35, RH.y, RH.x, RH.y + sw * 0.12);
+    g.lineTo(LH.x, LH.y + sw * 0.12);
+    g.quadraticCurveTo(LH.x + (LH.x - mh.x) * 0.35, LH.y, waist(L_, LH, 0.1).x, waist(L_, LH, 0.1).y);
+    g.quadraticCurveTo(L_.x + (L_.x - ms.x) * 0.12, (L_.y + LH.y) / 2 - sw * 0.2, L_.x, L_.y - sw * 0.04);
+    g.closePath(); g.fillStyle = skin(ms, mh, sw); g.fill();
+    for (const s of ["l", "r"]) {
+      if (ok(s + "sh") && ok(s + "el")) taper(pt(s + "sh"), pt(s + "el"), sw * 0.13, sw * 0.09);
+      if (ok(s + "el") && ok(s + "wr")) taper(pt(s + "el"), pt(s + "wr"), sw * 0.09, sw * 0.055);
+      if (ok(s + "wr") && ok(s + "el")) { // hand: an oval past the wrist
+        const w = pt(s + "wr"), e = pt(s + "el"), d = Math.hypot(w.x - e.x, w.y - e.y) || 1;
+        const h = { x: w.x + ((w.x - e.x) / d) * sw * 0.11, y: w.y + ((w.y - e.y) / d) * sw * 0.11 };
+        g.fillStyle = skin(h, h, sw * 0.2); g.beginPath(); g.ellipse(h.x, h.y, sw * 0.065, sw * 0.11, Math.atan2(w.y - e.y, w.x - e.x) - Math.PI / 2, 0, 7); g.fill();
+      }
+    }
     const hr = sw * 0.3, head = ok("lear") && ok("rear") ? mid("lear", "rear") : { x: ms.x, y: ms.y - hr * 2.2 };
-    g.beginPath(); g.ellipse(head.x, head.y, hr, hr * 1.2, 0, 0, 7); g.fill();
+    taper({ x: head.x, y: head.y + hr * 0.6 }, { x: ms.x, y: ms.y - sw * 0.05 }, sw * 0.1, sw * 0.12); // neck
+    g.fillStyle = skin(head, head, hr * 1.4); g.beginPath(); g.ellipse(head.x, head.y, hr * 0.82, hr * 1.08, 0, 0, 7); g.fill();
+    g.fillStyle = `rgba(58,38,24,${A0 + 0.1})`; g.beginPath(); g.ellipse(head.x, head.y - hr * 0.42, hr * 0.86, hr * 0.7, 0, Math.PI, 0); g.fill(); // hair
 
     // 2) bones, thin, underneath the muscles
     g.strokeStyle = "rgba(244,234,210,.85)"; g.lineWidth = Math.max(4, sw * 0.045);

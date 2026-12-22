@@ -43,13 +43,16 @@ export async function startCamera(video, onFrame, opts = {}) {
   await video.play();
   const w = video.videoWidth, h = video.videoHeight;
   const coach = new Coach(video);
-  let last = -1, alive = true, raf, t0 = performance.now(), frames = 0, fps = 30;
+  let last = -1, prevTs = 0, alive = true, raf, t0 = performance.now(), frames = 0, fps = 30;
   const loop = () => {
     if (!alive) return;
-    if (video.currentTime !== last) {
+    // phones can hand over an empty frame (0 x 0) while the camera wakes up or turns: skip it
+    if (video.currentTime !== last && video.videoWidth > 0 && video.videoHeight > 0 && video.readyState >= 2) {
       last = video.currentTime;
-      const now = performance.now();
-      const res = tr.detectForVideo(video, now);
+      const now = Math.max(performance.now(), prevTs + 1); prevTs = now; // MediaPipe needs rising timestamps
+      let res;
+      try { res = tr.detectForVideo(video, now); } catch (e) { console.warn("hand tracker skipped a frame:", e.message); raf = requestAnimationFrame(loop); return; }
+      const w = video.videoWidth, h = video.videoHeight;
       const hands = res.landmarks.map((L) => L.map((q) => ({ x: (mirror ? 1 - q.x : q.x) * w, y: q.y * h, z: q.z * w })));
       const order = hands.map((H, i) => i).sort((a, b) => size2(hands[b]) - size2(hands[a])); // biggest (closest) first
       const sorted = order.map((i) => hands[i]);

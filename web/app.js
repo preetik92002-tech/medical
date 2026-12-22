@@ -113,6 +113,9 @@ async function showTab(name) {
   const tabName = name === "body" ? "live" : name; // Body live sits under the Live tab
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === tabName));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === name));
+  document.querySelectorAll(".card-float:not(.key):not(.rec)").forEach((c) => (c.hidden = true)); // a card never stays over a new screen
+  const lv = await liveApi;
+  if (name === "live") lv?.show(); else lv?.hide();
   if (name === "body") { bodyApi ||= loadMod("./body.js").then((m) => m.initBody({ $, open })); (await bodyApi).show(); }
   else if (bodyApi) (await bodyApi).hide();
   if (name === "x3d" && !explore) {
@@ -136,6 +139,8 @@ function show3dCard(id, info, finger) {
   seen("3d:" + id, info.name);
   const c = $("card3d"); c.replaceChildren(); c.hidden = false;
   c.classList.remove("in"); void c.offsetWidth; c.classList.add("in");
+  const x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");
+  x.onclick = () => (c.hidden = true); c.appendChild(x);
   const add = (tag, text, cls) => { if (!text) return; const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; c.appendChild(n); };
   add("span", (finger ? finger + " · " : "") + info.type, "badge");
   add("h3", info.name);
@@ -155,7 +160,11 @@ import { initTopics } from "./topics.js";
 import { seen, quiz as quizScore } from "./progress.js";
 const topicsApi = initTopics({ $, open }).catch((e) => { $("chapter").hidden = false; $("chapter").textContent = "Could not load topics: " + e.message; });
 const startTab = location.hash.slice(1);
-if (["info", "topics", "x3d", "quiz"].includes(startTab)) showTab(startTab);
+let liveApi = null;
+queueMicrotask(() => showTab(["live", "body", "info", "topics", "x3d", "quiz"].includes(startTab) ? startTab : "home"));
+// first visit: a 3-step intro on the home page
+if (!localStorage.getItem("medsono-intro")) $("home-intro").hidden = false;
+$("intro-ok").onclick = () => { $("home-intro").hidden = true; localStorage.setItem("medsono-intro", "1"); };
 
 // ------------------------------------------------------------------ quiz
 async function newQuiz() {
@@ -190,8 +199,11 @@ const showErr = (msg) => { const s = $("errbar"); s.textContent = "Something wen
 $("errbar").onclick = () => ($("errbar").hidden = true);
 addEventListener("error", (e) => showErr(e.message));
 addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || e.reason));
-initLive({ $ }).catch((e) => showErr(e.message));
+liveApi = initLive({ $ }).catch((e) => { showErr(e.message); return null; });
+liveApi.then((l) => document.querySelector("#live.pane.on") && l?.show());
 $("credits-btn").onclick = () => $("credits").showModal();
+// Esc closes any open card
+addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".card-float").forEach((c) => (c.hidden = true)); });
 $("more3d-btn").onclick = () => {
   const open = $("more3d").hidden;
   $("more3d").hidden = !open;
