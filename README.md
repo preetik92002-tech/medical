@@ -133,7 +133,7 @@ Live docs at `/docs`.
 ### Rebuild things
 
 ```bash
-pip install -r ml/requirements.txt
+pip install -r requirements-ml.txt
 python -m ml.train                  # retrain the movement model
 python -m tools.fetch_bodyparts3d   # download the real bones
 python -m tools.build_atlas         # rebuild 3D regions and check every path

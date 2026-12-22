@@ -1,6 +1,6 @@
 """Train MedSono's own hand-movement model, from scratch.
 
-Run:  python -m ml.train          (needs numpy: pip install -r ml/requirements.txt)
+Run:  python -m ml.train          (needs numpy: pip install -r requirements-ml.txt)
 
 1. A 3D hand model (bones + joint angles) makes thousands of synthetic hands
    for each movement, with random turn, size, depth error and shake.
