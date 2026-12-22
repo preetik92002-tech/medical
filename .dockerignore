@@ -1,0 +1,11 @@
+.venv/
+.cache/
+.git/
+notes/
+data/real/
+docs/
+tests/
+tools/
+ml/
+**/__pycache__/
+*.pyc
