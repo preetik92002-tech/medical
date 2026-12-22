@@ -1,0 +1,8 @@
+.venv
+.cache
+notes
+data
+tests
+tools
+ml
+**/__pycache__
