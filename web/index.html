@@ -3,158 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MedSono - Ultrasound anatomy + live hand angles</title>
+<title>MedSono</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header>
-  <div class="brand">
-    <img src="logo.svg" alt="">
-    <div><h1>MedSono</h1><span class="sub">An atlas of the wrist, in sound and motion</span></div>
-    <div class="ed">Chapter I · The Wrist<br>Study edition
-      <div class="themes" aria-label="Colour theme">Theme
-        <button data-t="paper" title="Paper"></button><button data-t="night" title="Night"></button>
-        <button data-t="white" title="White"></button><button data-t="sage" title="Sage"></button>
-      </div>
+<body class="app">
+<header class="bar">
+  <a class="brand" href="#live"><img src="logo.svg" alt=""><h1>MedSono</h1></a>
+  <nav role="tablist" aria-label="Views">
+    <button class="tab on" data-tab="live">Live</button>
+    <button class="tab" data-tab="x3d">3D</button>
+    <button class="tab" data-tab="topics">Topics</button>
+    <button class="tab" data-tab="info">Wrist</button>
+    <button class="tab" data-tab="quiz">Quiz</button>
+  </nav>
+  <div class="bar-end">
+    <div class="themes" aria-label="Colour theme">
+      <button data-t="night" title="Night"></button><button data-t="paper" title="Paper"></button>
+      <button data-t="white" title="White"></button><button data-t="sage" title="Sage"></button>
     </div>
+    <button id="credits-btn" class="link" title="Credits and licences">Credits</button>
+    <span class="study" title="For study only. Not for diagnosis or patient care. Content not yet reviewed by a clinician.">Study only</span>
   </div>
-  <p id="prog" class="prog" aria-live="polite"></p>
-  <p class="warn">For study only. Not for diagnosis or patient care. Draft content, not yet reviewed by a clinician.</p>
 </header>
 
-<main>
-  <section class="views">
-    <figure class="view">
-      <figcaption><span><b>Fig. 1.</b> <em>Transverse section, distal forearm</em></span></figcaption>
-      <svg id="anat" viewBox="0 0 100 90" role="img" aria-label="Wrist cross-section diagram"></svg>
-    </figure>
-    <figure class="view us-view">
-      <figcaption>
-        <span><b>Fig. 2.</b> <em>The same level on ultrasound</em></span>
-        <span class="toggles">
-          <label><input type="checkbox" id="labels" checked> Labels</label>
-          <label><input type="checkbox" id="doppler"> Doppler</label>
-          <label><input type="checkbox" id="focus" checked> Focus</label>
-        </span>
-      </figcaption>
-      <svg id="us" viewBox="0 0 100 90" role="img" aria-label="Ultrasound style view"></svg>
-    </figure>
-    <p class="hint">Click or tab to any part. Both views stay in sync.</p>
-    <div class="legend">
-      <span class="bone">Bone</span><span class="tendon">Tendon</span><span class="nerve">Nerve</span><span class="artery">Artery</span>
+<main id="panes">
+  <!-- LIVE: the finger section follows your real finger -->
+  <section id="live" class="pane on">
+    <div id="live-stage" class="live-stage"><svg id="live-labels" class="live-labels" aria-hidden="true"></svg></div>
+    <div class="live-head">
+      <h2 id="live-title">Index finger live</h2>
+      <p id="live-status">Demo</p>
+      <div id="live-fingers" class="chips">
+        <button data-f="index" class="on">Index</button><button data-f="middle">Middle</button><button data-f="ring">Ring</button><button data-f="pinky">Little</button>
+      </div>
     </div>
+    <div class="live-ro">
+      <div><span>MCP</span><b id="ro-mcp">0°</b><canvas id="sp-mcp" class="sp mcp" width="150" height="34"></canvas></div>
+      <div><span>PIP</span><b id="ro-pip">0°</b><canvas id="sp-pip" class="sp pip" width="150" height="34"></canvas></div>
+      <div><span>DIP</span><b id="ro-dip">0°</b><canvas id="sp-dip" class="sp dip" width="150" height="34"></canvas></div>
+      <div class="ratio"><span>DIP / PIP</span><b id="ro-ratio">–</b></div>
+    </div>
+    <div class="live-foot">
+      <div id="live-pipbox" class="live-pip"><video id="live-video" playsinline muted></video><canvas id="live-pip"></canvas></div>
+      <div class="live-btns">
+        <button id="live-start" class="primary">Start camera</button>
+        <button id="live-demo">Demo</button>
+        <select id="live-cam" aria-label="Camera" hidden></select>
+        <button id="live-lbl" class="on" title="Show labels">Labels</button>
+        <button id="live-lang" title="Latin or English labels">EN</button>
+      </div>
+    </div>
+    <div id="live-tip" class="toast" hidden></div>
+    <aside id="live-card" class="card-float" hidden></aside>
   </section>
 
-  <section class="panel">
-    <nav role="tablist">
-      <button class="tab on" data-tab="info">Learn</button>
-      <button class="tab" data-tab="topics">Topics</button>
-      <button class="tab" data-tab="hand">Hand lab</button>
-      <button class="tab" data-tab="x3d">3D</button>
-      <button class="tab" data-tab="quiz">Quiz</button>
-    </nav>
+  <!-- 3D: real bones of every region -->
+  <section id="x3d" class="pane">
+    <div id="stage3d" class="stage3d"><div id="tip3d" class="tip3d" hidden></div>
+      <div class="pip"><video id="video3d" playsinline muted></video><canvas id="ov3d"></canvas></div>
+    </div>
+    <div class="tools3d">
+      <select id="region3d" aria-label="Body region">
+        <option value="hand">Hand</option>
+        <option value="upper_limb">Upper limb</option>
+        <option value="thorax">Thorax</option>
+        <option value="lower_limb">Lower limb</option>
+        <option value="abdomen_pelvis">Abdomen and pelvis</option>
+      </select>
+      <button id="cam3d">Gestures</button>
+      <button id="reset3d">Reset</button>
+      <label class="chk"><input type="checkbox" id="mirror3d"> Mirror</label>
+      <label class="chk"><input type="checkbox" id="spin3d"> Spin</label>
+      <span class="sep"></span>
+      <label class="chk"><input type="checkbox" id="l3d-bone" checked> Bones</label>
+      <label class="chk"><input type="checkbox" id="l3d-tendon" checked> Tendons</label>
+      <label class="chk"><input type="checkbox" id="l3d-nerve" checked> Nerves</label>
+      <label class="chk"><input type="checkbox" id="l3d-artery" checked> Vessels</label>
+      <label class="chk"><input type="checkbox" id="l3d-organ" checked> Organs</label>
+      <label class="chk"><input type="checkbox" id="xray"> X-ray</label>
+    </div>
+    <p id="gest" class="toast toast-low" aria-live="polite"></p>
+    <article id="card3d" class="card-float" hidden></article>
+  </section>
 
-    <div id="topics" class="pane">
-      <input id="ask" type="search" placeholder="Ask any topic: scaphoid, OK sign, foot drop, coronary..." aria-label="Ask a topic" autocomplete="off">
+  <!-- TOPICS: the syllabus -->
+  <section id="topics" class="pane scroll">
+    <div class="col">
+      <input id="ask" type="search" placeholder="Search any topic" aria-label="Search any topic" autocomplete="off">
       <ul id="answers"></ul>
       <div id="regions" class="regions"></div>
       <ol id="chapters" class="chapters"></ol>
       <article id="chapter" hidden></article>
-      <aside id="today" hidden><h4>Today you learned</h4><ul id="todaylist"></ul></aside>
+      <aside id="today" hidden><h4>Today</h4><ul id="todaylist"></ul></aside>
     </div>
+  </section>
 
-    <div id="x3d" class="pane">
-      <div class="row">
-        <select id="region3d" aria-label="Body region">
-          <option value="hand">Hand (moves with you)</option>
-          <option value="upper_limb">Upper limb · real bones</option>
-          <option value="thorax">Thorax · real bones</option>
-          <option value="lower_limb">Lower limb · real bones</option>
-          <option value="abdomen_pelvis">Abdomen and pelvis · real bones</option>
-        </select>
-        <button id="cam3d" class="primary">Use hand gestures</button>
-        <button id="reset3d">Reset view</button>
-        <label class="chk"><input type="checkbox" id="mirror3d"> Mirror my hand</label>
-        <label class="chk"><input type="checkbox" id="spin3d"> Slow spin</label>
-
+  <!-- WRIST: cross-section + ultrasound -->
+  <section id="info" class="pane">
+    <div class="wrist">
+      <div class="views">
+        <figure class="view">
+          <figcaption><b>Section</b></figcaption>
+          <svg id="anat" viewBox="0 0 100 90" role="img" aria-label="Wrist cross-section"></svg>
+        </figure>
+        <figure class="view us-view">
+          <figcaption><b>Ultrasound</b>
+            <span class="toggles">
+              <label><input type="checkbox" id="labels" checked> Labels</label>
+              <label><input type="checkbox" id="doppler"> Doppler</label>
+              <label><input type="checkbox" id="focus" checked> Focus</label>
+            </span>
+          </figcaption>
+          <svg id="us" viewBox="0 0 100 90" role="img" aria-label="Ultrasound view"></svg>
+        </figure>
       </div>
-      <div class="toggles">
-        <label><input type="checkbox" id="l3d-bone" checked> Bones</label>
-        <label><input type="checkbox" id="l3d-tendon" checked> Tendons</label>
-        <label><input type="checkbox" id="l3d-nerve" checked> Nerves</label>
-        <label><input type="checkbox" id="l3d-artery" checked> Vessels</label>
-        <label><input type="checkbox" id="l3d-organ" checked> Organs</label>
-        <label><input type="checkbox" id="xray"> X-ray</label>
+      <div class="side scroll">
+        <input id="q" type="search" placeholder="Search" aria-label="Search wrist parts">
+        <ul id="list"></ul>
+        <article id="card" class="in"></article>
       </div>
-      <div id="stage3d" class="stage3d"><div id="tip3d" class="tip3d" hidden></div>
-        <div class="pip"><video id="video3d" playsinline muted></video><canvas id="ov3d"></canvas></div>
-      </div>
-      <p id="gest" class="plate" aria-live="polite"></p>
-      <p class="plate"><b>Fig. 4.</b> Drag to turn · scroll or pinch to zoom · right-drag to move · click a part to learn it. Keys: arrows, + and -, R to reset.</p>
-      <article id="card3d" hidden></article>
     </div>
+  </section>
 
-    <div id="info" class="pane on">
-      <input id="q" type="search" placeholder="Search: nerve, carpal, flexes...">
-      <ul id="list"></ul>
-      <article id="card" class="in"><p>Pick a structure.</p></article>
-    </div>
-
-    <div id="hand" class="pane">
-      <div class="row">
-        <button id="start" class="primary">Start camera</button>
-        <button id="demo">Demo mode</button>
-        <button id="stop">Stop</button>
-        <select id="finger" aria-label="Finger"><option>index</option><option>middle</option><option>ring</option><option>pinky</option></select>
-        <select id="camsel" aria-label="Camera" hidden></select>
-        <label class="chk" title="Lower resolution for slow phones and laptops"><input type="checkbox" id="lite"> Lite mode</label>
-      </div>
-      <ul id="coach" class="coach" aria-live="polite"><li>Tip: sit facing a light, and hold your palm 30-50 cm from the camera.</li></ul>
-      <div class="toggles ar">
-        <label><input type="checkbox" id="ar-bones" checked> Bones</label>
-        <label><input type="checkbox" id="ar-tendons" checked> Tendons</label>
-        <label><input type="checkbox" id="ar-labels" checked> Labels</label>
-        <span id="zoomhint"></span>
-      </div>
-      <div class="cam"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
-      <p class="plate"><b>Fig. 3.</b> Your own hand as the specimen. Point at a bone with your other index finger and hold, or tap it.</p>
-
-      <section id="move" aria-live="polite">
-        <div class="mv-head"><span class="badge">Movement · our model</span><strong id="mv-name">…</strong>
-          <span class="conf"><i><b id="mv-conf"></b></i><output id="mv-pct">0%</output></span></div>
-        <dl>
-          <dt>Muscles</dt><dd id="mv-muscles">-</dd>
-          <dt>Nerve</dt><dd id="mv-nerve">-</dd>
-          <dt>Why it matters</dt><dd id="mv-teach">-</dd>
-        </dl>
-        <p id="mv-clin" class="clin">Make a hook fist, tabletop, straight fist or full fist.</p>
-      </section>
-      <article id="partcard" hidden></article>
-      <div id="bars">
-        <div class="bar mcp"><span>MCP <em>knuckle</em></span><i><b id="b-mcp"></b></i><output id="v-mcp">0</output>°</div>
-        <div class="bar pip"><span>PIP <em>middle</em></span><i><b id="b-pip"></b></i><output id="v-pip">0</output>°</div>
-        <div class="bar dip"><span>DIP <em>tip</em></span><i><b id="b-dip"></b></i><output id="v-dip">0</output>°</div>
-      </div>
-      <canvas id="chart" width="640" height="140" aria-label="Joint angles over time"></canvas>
-      <p id="working" aria-live="polite">Start the camera or the demo.</p>
-      <p id="status"></p>
-      <p id="modelinfo" class="plate"></p>
-    </div>
-
-    <div id="quiz" class="pane">
+  <!-- QUIZ -->
+  <section id="quiz" class="pane scroll">
+    <div class="col">
       <button id="newquiz" class="primary">New quiz</button>
       <div id="qbox"></div>
     </div>
   </section>
 </main>
+
+<dialog id="credits">
+  <h3>Credits</h3>
+  <ul>
+    <li>Plates: Gray's Anatomy, 1918 (public domain)</li>
+    <li>Real bones: BodyParts3D © DBCLS (CC BY-SA 2.1 JP)</li>
+    <li>Hand tracking: Google MediaPipe (Apache 2.0)</li>
+    <li>3D engine: three.js (MIT)</li>
+    <li>Code and notes: MIT © 2026 Preeti</li>
+  </ul>
+  <p class="small">For study only. Not for diagnosis or patient care. Content not yet reviewed by a clinician.</p>
+  <p class="small"><a href="/docs">API docs</a></p>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
 <div id="tip" hidden></div>
 <div id="errbar" role="alert" hidden title="Click to close"></div>
-
-<footer>
-  <a href="/docs">API docs</a> · Plates: Gray's Anatomy 1918 (public domain) · Real bones: BodyParts3D © DBCLS (CC BY-SA 2.1 JP) · Hand tracking: MediaPipe (Apache 2.0) · 3D: three.js (MIT) · all hosted on this server
-</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

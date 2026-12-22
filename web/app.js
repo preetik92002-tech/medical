@@ -107,7 +107,6 @@ let explore = null; // the 3D view loads only when first opened (three.js is 670
 async function showTab(name) {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === name));
-  document.querySelector("main").classList.toggle("wide", name === "x3d"); // 3D gets the whole page
   if (name === "x3d" && !explore) {
     const { initExplore } = await import("./explore3d.js");
     explore = initExplore({ $, onLearn: show3dCard }).catch((e) => { $("gest").textContent = "3D could not start: " + e.message; });
@@ -121,7 +120,7 @@ async function open(view, id) {
   if (view === "wrist") { await showTab("info"); if (id && state.items.some((s) => s.id === id)) select(id); }
   else if (view === "hand3d") { await showTab("x3d"); const ex = await explore; await ex?.showRegion("hand"); ex?.focus(id); }
   else if (view?.startsWith("region:")) { await showTab("x3d"); const ex = await explore; await ex?.showRegion(view.slice(7), id); }
-  else if (view === "lab") { await showTab("hand"); }
+  else if (view === "lab") { await showTab("live"); }
   else { await showTab("topics"); if (id) (await topicsApi)?.showChapter(id); }
 }
 
@@ -136,7 +135,6 @@ function show3dCard(id, info, finger) {
   add("p", info.action && "Action: " + info.action);
   add("p", typeof info.ultrasound === "string" ? "On ultrasound: " + info.ultrasound : info.ultrasound?.look && "On ultrasound: " + info.ultrasound.look);
   add("p", info.clinical, "clin");
-  add("p", info.note, "plate");
   const fig = plateFor(id, !!info.ultrasound?.look); if (fig) c.appendChild(fig);
   if (info.chapter) { // jump to the syllabus chapter for this part
     const b = document.createElement("button"); b.className = "primary"; b.textContent = "Read the chapter";
@@ -149,7 +147,7 @@ import { initTopics } from "./topics.js";
 import { seen, quiz as quizScore } from "./progress.js";
 const topicsApi = initTopics({ $, open }).catch((e) => { $("chapter").hidden = false; $("chapter").textContent = "Could not load topics: " + e.message; });
 const startTab = location.hash.slice(1);
-if (["info", "topics", "hand", "x3d", "quiz"].includes(startTab)) showTab(startTab);
+if (["info", "topics", "x3d", "quiz"].includes(startTab)) showTab(startTab);
 
 // ------------------------------------------------------------------ quiz
 async function newQuiz() {
@@ -178,12 +176,12 @@ async function newQuiz() {
 }
 $("newquiz").onclick = newQuiz;
 
-import { initLab } from "./lab.js";
+import { initLive } from "./live.js";
 // show any error to the user instead of failing silently
 const showErr = (msg) => { const s = $("errbar"); s.textContent = "Something went wrong: " + msg; s.hidden = false; };
 $("errbar").onclick = () => ($("errbar").hidden = true);
 addEventListener("error", (e) => showErr(e.message));
 addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || e.reason));
-initLab({ state, paint, $ }).catch((e) => showErr(e.message));
+initLive({ $ }).catch((e) => showErr(e.message));
 
 load().catch((e) => { $("card").textContent = "Could not load data: " + e.message; });

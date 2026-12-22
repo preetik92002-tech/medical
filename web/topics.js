@@ -113,9 +113,8 @@ export async function initTopics({ $, open }) {
   });
   $("ask").addEventListener("keydown", (e) => { if (e.key === "Enter") $("answers").firstChild?.click(); });
 
-  // ---------------- progress banner
+  // ---------------- what you looked at today
   onProgress((s) => {
-    $("prog").textContent = `${s.parts} explored · ${s.mastered} chapters mastered · ${s.streak}-day streak` + (s.quiz.total ? ` · quiz ${s.quiz.right}/${s.quiz.total}` : "");
     const td = $("todaylist"); td.replaceChildren();
     s.today.slice(-8).forEach((x) => td.appendChild(el("li", "", x)));
     $("today").hidden = !s.today.length;

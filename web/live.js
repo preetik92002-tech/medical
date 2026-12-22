@@ -1,0 +1,124 @@
+// live.js - the main "Finger live" screen: webcam -> hand points -> joint angles -> 3D finger section.
+import { createFinger } from "./finger3d.js";
+import { FINGERS, flexion, Movement } from "./hand.js";
+import { startCamera, listCameras } from "./camera.js";
+
+const NAMES = { index: "Index finger", middle: "Middle finger", ring: "Ring finger", pinky: "Little finger" };
+
+export async function initLive({ $ }) {
+  const f3d = createFinger($("live-stage"), $("live-labels"));
+  const model = await Movement.load("/models/movement.json", (u) => fetch(u, { cache: "no-cache" })).catch(() => null);
+  let MOVES = {};
+  fetch("/api/movements").then((r) => r.json()).then((d) => (MOVES = d.movements)).catch(() => {});
+
+  const ang = { mcp: 10, pip: 25, dip: 15 };
+  const hist = { mcp: [], pip: [], dip: [] };
+  let finger = "index", run = null, mode = "idle";
+
+  // ---------------- readouts (top right): value + small graph per joint, and DIP/PIP ratio
+  function readouts() {
+    for (const k of ["mcp", "pip", "dip"]) {
+      $("ro-" + k).textContent = ang[k].toFixed(1) + "°";
+      hist[k].push(ang[k]); if (hist[k].length > 120) hist[k].shift();
+      const c = $("sp-" + k), g = c.getContext("2d"), w = c.width, h = c.height;
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = getComputedStyle(c).color; g.lineWidth = 2; g.beginPath();
+      hist[k].forEach((v, i) => { const x = (i / 119) * w, y = h - 2 - (v / 110) * (h - 4); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke();
+    }
+    $("ro-ratio").textContent = ang.pip > 8 ? (ang.dip / ang.pip).toFixed(2) : "–";
+  }
+  function apply(raw, k = 0.35) {
+    for (const j in raw) ang[j] += (Math.max(0, Math.min(115, raw[j])) - ang[j]) * k;
+    f3d.setAngles(ang);
+    readouts();
+  }
+
+  // ---------------- camera
+  const pip = $("live-pip"), pg = pip.getContext("2d");
+  async function cameraOn() {
+    stop();
+    setStatus("Starting camera…");
+    try {
+      run = await startCamera($("live-video"), (hands, info) => {
+        pip.width = info.w; pip.height = info.h; pg.clearRect(0, 0, info.w, info.h);
+        if (!hands.length) { setStatus("Show your hand · palm to the camera"); tip(info.coach); return; }
+        const P = hands[0], [m, p, d, t] = FINGERS[finger], xyz = (q) => [q.x, q.y, q.z];
+        apply({ mcp: flexion(xyz(P[0]), xyz(P[m]), xyz(P[p])), pip: flexion(xyz(P[m]), xyz(P[p]), xyz(P[d])), dip: flexion(xyz(P[p]), xyz(P[d]), xyz(P[t])) });
+        // skeleton on the small camera picture, chosen finger highlighted
+        pg.lineWidth = 3; pg.strokeStyle = "rgba(255,255,255,.6)";
+        for (const ids of Object.values(FINGERS).concat([[1, 2, 3, 4]])) { pg.beginPath(); pg.moveTo(P[0].x, P[0].y); ids.forEach((i) => pg.lineTo(P[i].x, P[i].y)); pg.stroke(); }
+        pg.strokeStyle = "#ff8fb3"; pg.lineWidth = 5; pg.beginPath(); pg.moveTo(P[0].x, P[0].y); [m, p, d, t].forEach((i) => pg.lineTo(P[i].x, P[i].y)); pg.stroke();
+        const mv = model?.predictSmooth(P.map(xyz));
+        const name = mv && mv.confidence > 0.6 ? MOVES[mv.movement]?.name : null;
+        setStatus(`Hand found · 21 points · ${Math.round(info.fps)} fps` + (name ? ` · ${name}` : ""));
+        tip(info.coach);
+      }, { deviceId: $("live-cam").value || undefined });
+      mode = "camera"; buttons();
+      fillCams();
+    } catch (e) {
+      setStatus(e.name === "NotAllowedError" ? "Camera blocked · allow it in the address bar" : e.name === "NotFoundError" ? "No camera found · try Demo" : "Camera error · " + e.message);
+      mode = "idle"; buttons();
+    }
+  }
+  async function fillCams() {
+    const sel = $("live-cam"), cams = await listCameras(), cur = sel.value;
+    sel.replaceChildren(...cams.map((c, i) => Object.assign(document.createElement("option"), { value: c.deviceId, textContent: c.label || `Camera ${i + 1}` })));
+    if (cur) sel.value = cur;
+    sel.hidden = cams.length < 2;
+  }
+
+  // ---------------- demo: the finger bends by itself (tendon gliding rhythm)
+  function demoOn() {
+    stop();
+    mode = "demo"; buttons(); setStatus("Demo · no camera");
+    const t0 = performance.now();
+    const loop = (now) => {
+      if (mode !== "demo") return;
+      const t = (now - t0) / 1000, w = (1 - Math.cos(t * 1.3)) / 2, w2 = (1 - Math.cos(t * 0.65)) / 2;
+      apply({ mcp: 8 + 70 * w2 * w, pip: 5 + 90 * w, dip: 3 + 62 * w * (0.6 + 0.4 * w2) }, 0.5);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function stop() { run?.stop(); run = null; mode = "idle"; pg.clearRect(0, 0, pip.width, pip.height); buttons(); }
+
+  // ---------------- small UI bits
+  const setStatus = (s) => ($("live-status").textContent = s);
+  let tipT = 0;
+  function tip(c) {
+    const el = $("live-tip");
+    if (c && !c.ok && c.tips.length) { el.textContent = c.tips[0].text; el.hidden = false; tipT = performance.now(); }
+    else if (performance.now() - tipT > 1500) el.hidden = true;
+  }
+  function buttons() {
+    $("live-start").textContent = mode === "camera" ? "Stop camera" : "Start camera";
+    $("live-demo").classList.toggle("on", mode === "demo");
+    $("live-pipbox").classList.toggle("on", mode === "camera");
+  }
+  $("live-start").onclick = () => (mode === "camera" ? (stop(), setStatus("Stopped")) : cameraOn());
+  $("live-demo").onclick = () => (mode === "demo" ? (stop(), setStatus("Stopped")) : demoOn());
+  $("live-cam").onchange = () => mode === "camera" && cameraOn();
+  document.querySelectorAll("#live-fingers button").forEach((b) => (b.onclick = () => {
+    finger = b.dataset.f;
+    document.querySelectorAll("#live-fingers button").forEach((x) => x.classList.toggle("on", x === b));
+    $("live-title").textContent = NAMES[finger] + " live";
+  }));
+  $("live-lang").onclick = (e) => { const la = e.target.textContent === "EN"; f3d.setLang(la ? "en" : "la"); e.target.textContent = la ? "LA" : "EN"; };
+  $("live-lbl").onclick = (e) => { const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on); f3d.setLabels(on); };
+
+  // tap a label -> a small card
+  f3d.onPick((p) => {
+    const c = $("live-card");
+    c.replaceChildren();
+    const h = document.createElement("b"); h.textContent = p[2];
+    const la = document.createElement("i"); la.textContent = p[1];
+    const n = document.createElement("p"); n.textContent = p[6];
+    const x = document.createElement("button"); x.textContent = "×"; x.className = "x"; x.onclick = () => { c.hidden = true; f3d.pick(null); };
+    c.append(x, h, la, n); c.hidden = false;
+  });
+
+  readouts();
+  demoOn(); // something moves at once, without asking for the camera
+  return { stop };
+}
