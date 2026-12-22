@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-REGIONS = ["upper_limb", "thorax", "lower_limb", "abdomen_pelvis"]
+REGIONS = ["head_neck", "upper_limb", "thorax", "lower_limb", "abdomen_pelvis"]
 
 
 def load(rid):
@@ -43,6 +43,17 @@ def test_key_nerves_present():
     want = {"upper_limb": {"median_nerve", "ulnar_nerve", "radial_nerve", "axillary_nerve"},
             "thorax": {"phrenic_nerve", "vagus_nerve", "recurrent_laryngeal_nerve", "intercostal_nerve"},
             "lower_limb": {"femoral_nerve", "sciatic_nerve", "common_peroneal_nerve", "tibial_nerve"},
-            "abdomen_pelvis": {"femoral_nerve", "sciatic_nerve", "ureter", "abdominal_aorta"}}
+            "abdomen_pelvis": {"femoral_nerve", "sciatic_nerve", "ureter", "abdominal_aorta"},
+            "head_neck": {"facial_nerve", "vagus_nerve", "accessory_nerve", "hypoglossal_nerve", "common_carotid_artery", "vertebral_artery"}}
     for rid, ids in want.items():
         assert ids <= {c["id"] for c in load(rid)[0]["curves"]}, rid
+
+
+def test_head_neck_has_every_bone_tooth_and_muscle():
+    meshes = load("head_neck")[0]["meshes"]
+    ids = {m["id"] for m in meshes}
+    assert {"frontal_bone", "parietal_bone", "occipital_bone", "temporal_bone", "sphenoid_bone", "maxilla", "mandible", "atlas", "axis"} <= ids
+    teeth = [m for m in meshes if m["kind"] == "tooth"]
+    assert len(teeth) == 28  # adult set without the wisdom teeth
+    assert {"sternocleidomastoid", "masseter", "temporalis", "trapezius"} <= {m["id"] for m in meshes if m["kind"] == "muscle"}
+    assert {"scalp", "hair"} <= ids

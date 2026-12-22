@@ -133,6 +133,61 @@ def blob(c, radii, n=28, m=18):
     return np.array(V), np.array(F)
 
 
+def smooth_path(pts, n=40):
+    """Even samples along a Catmull-Rom curve through pts (same curve type the browser draws)."""
+    P = [np.asarray(p, float) for p in pts]
+    P = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]
+    out = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for t in np.linspace(0, 1, 12, endpoint=False):
+            out.append(0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    out.append(P[-2])
+    out = np.array(out)
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(out, axis=0), axis=1))])
+    u = np.linspace(0, s[-1], n)
+    return np.stack([np.interp(u, s, out[:, k]) for k in range(3)], 1)
+
+
+def belly(pts, w, th, face, shape="spindle", n=16, m=40, tendon=0.14):
+    """A muscle: a flat oval tube swept along pts.
+
+    w, th: widest width and thickness in mm. face: the direction the flat side looks (e.g. away
+    from the bone). shape "spindle" tapers to tendons at both ends; "fan" is widest at the origin
+    (temporalis, pectoralis); "strap" stays wide (rectus abdominis, sartorius).
+    """
+    C = smooth_path(pts, m)
+    T = np.gradient(C, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    face = np.asarray(face, float)
+    V = []
+    for i, (c, t) in enumerate(zip(C, T)):
+        u = i / (m - 1)
+        prof = {"spindle": np.sin(np.pi * u) ** 0.8, "fan": (1 - u) ** 0.6 * min(1, u * 8), "strap": min(1, u * 6, (1 - u) * 6)}[shape]
+        s = tendon + (1 - tendon) * prof
+        nr = face - t * (face @ t)
+        nr /= np.linalg.norm(nr) + 1e-9
+        b = np.cross(t, nr)
+        for j in range(n):
+            a = 2 * np.pi * j / n
+            V.append(c + b * np.cos(a) * w * s / 2 + nr * np.sin(a) * th * s / 2)
+    V += [C[0], C[-1]]
+    F = []
+    for i in range(m - 1):
+        for j in range(n):
+            p, pn = i * n + j, i * n + (j + 1) % n
+            F += [[p, pn, p + n], [pn, pn + n, p + n]]
+    c0, c1 = len(V) - 2, len(V) - 1
+    F += [[c0, (j + 1) % n, j] for j in range(n)] + [[c1, (m - 1) * n + j, (m - 1) * n + (j + 1) % n] for j in range(n)]
+    return np.array(V), np.array(F)
+
+
+def shell(V, F, centre, d):
+    """The same surface pushed d mm outwards from centre (scalp, hair)."""
+    D = V - centre
+    return V + D / np.linalg.norm(D, axis=1, keepdims=True) * d, F
+
+
 # ----------------------------------------------------------------------------- landmark tools
 def ext(P, d, frac=0.03, k_min=5):
     """Mean of the points furthest along direction d (an extreme landmark)."""
@@ -200,6 +255,9 @@ class Region:
 
     def curve(self, cid, pts, r, kind, name=None):
         self.curves.append(dict(id=cid, pts=np.array([np.asarray(p, float) for p in pts]), r=r, kind=kind, name=name))
+
+    def muscle(self, mid, pts, w, th, face, shape="spindle"):
+        self.mesh(mid, *belly(pts, w, th, face, shape), kind="muscle", drawn=True, opacity=0.86)
 
     def mark(self, name, p):
         self.land[name] = np.asarray(p, float)
@@ -550,6 +608,176 @@ def abdomen_pelvis():
     return R
 
 
+TOOTH = ["central_incisor", "lateral_incisor", "canine", "first_premolar", "second_premolar", "first_molar", "second_molar"]
+
+
+def head_neck():
+    """Skull bone by bone, every tooth, cervical spine; neck vessels, cranial nerves and muscles fitted to them."""
+    R = Region("head_neck")
+    MED, LAT = X, -X  # right side (x < 0): medial is +x
+    skull = {}
+    for mid_, f, cell in [("frontal_bone", "FJ6310_Frontal_bone", 1.0), ("parietal_bone", "FJ6385_FJ6472_Parietal_bone", 1.3),
+                          ("occipital_bone", "FJ6411_Occipital_bone", 1.0), ("temporal_bone", "FJ6478_FJ6391_Temporal_bone", 0.8),
+                          ("sphenoid_bone", "FJ6485_Sphenoid_bone", 0.8), ("zygomatic_bone", "FJ6483_FJ6397_Zygomatic_bone", 0.6),
+                          ("maxilla", "FJ6380_FJ6468_Maxilla", 0.8), ("nasal_bone", "Nasal_bone", 0.3), ("mandible", "FJ6399_Mandible", 1.0)]:
+        skull[mid_] = weld(tris(f), cell)
+        R.mesh(mid_, *skull[mid_])
+    # every tooth on its own, named by its place in the arch (front to back)
+    tv, tf = weld(tris("Tooth"), 0.05)  # fine weld first, so touching teeth stay apart
+    lab = components(tv, tf)
+    ids, cnt = np.unique(lab, return_counts=True)
+    teeth = [l for l, c in zip(ids, cnt) if c >= 30]
+    cz = np.array([tv[lab == l, 2].mean() for l in teeth])
+    occl = (cz.min() + cz.max()) / 2
+    for upper in (True, False):
+        for sgn in (-1, 1):
+            arch = [l for l, z in zip(teeth, cz) if (z > occl) == upper and np.sign(tv[lab == l, 0].mean() + 1e-6) == sgn]
+            arch.sort(key=lambda l: tv[lab == l, 1].mean())  # most anterior (-y) first
+            for k, l in enumerate(arch[: len(TOOTH)]):
+                a, b = submesh(tv, tf, lab == l)
+                R.mesh(TOOTH[k], *weld(a[b], 0.45), kind="tooth")
+    # cervical vertebrae: C1 and C2 named, C3-C7 together
+    cv, cf = weld(tris("Cervical_vertebrae"), 0.6)
+    clab = components(cv, cf)
+    ids, cnt = np.unique(clab, return_counts=True)
+    verts = sorted([l for l, c in zip(ids, cnt) if c > 100], key=lambda l: -cv[clab == l, 2].mean())
+    if len(verts) != 7:
+        raise SystemExit(f"cervical vertebrae: found {len(verts)} not 7")
+    R.mesh("atlas", *submesh(cv, cf, clab == verts[0]))
+    R.mesh("axis", *submesh(cv, cf, clab == verts[1]))
+    R.mesh("cervical_vertebrae", *submesh(cv, cf, np.isin(clab, verts[2:])))
+    lev = {f"c{i + 1}": cv[clab == l].mean(0) for i, l in enumerate(verts)}
+    zc = lambda n: lev[f"c{n}"][2]
+    yV = lambda z: ext(band(cv[np.abs(cv[:, 0]) < 8], z - 6, z + 6), ANT, 0.05)[1]  # front of the bodies
+    tfor = {}
+    for i, l in enumerate(verts):
+        P = cv[clab == l]
+        ring = P[(P[:, 0] > -36) & (P[:, 0] < -16) & (P[:, 1] > -95) & (P[:, 1] < -58)]
+        tfor[i + 1] = ring.mean(0)  # ring of bone round the transverse foramen -> its centre
+    # sternum top and clavicles (attachments of the neck muscles)
+    sv, sf = weld(tris("Sternum"))
+    R.mesh("sternum", *submesh(sv, sf, sv[:, 2] > 1270))
+    clv, clf = weld(tris("Clavicle"))
+    R.mesh("clavicle", clv, clf)
+    notch = ext(band(sv, sv[:, 2].max() - 8, sv[:, 2].max()), UP, 0.05)
+    clR = clv[clv[:, 0] < 0]
+    cl_med, cl_lat = ext(clR, MED, 0.03), ext(clR, LAT, 0.03)
+    # bone landmarks (right side)
+    M, T_, O, Mx, Fr, Zy = (skull[k][0] for k in ("mandible", "temporal_bone", "occipital_bone", "maxilla", "frontal_bone", "zygomatic_bone"))
+    MR, TR = M[M[:, 0] < 0], T_[T_[:, 0] < 0]
+    mastoid = ext(TR, -Z + 0.5 * POST + 0.3 * LAT, 0.01)
+    angle = ext(MR, LAT - Z + 0.6 * POST, 0.01)
+    condyle = ext(MR, 0.4 * LAT + Z + POST, 0.01)
+    coronoid = ext(MR, 0.4 * LAT + Z + ANT, 0.01)
+    chin = ext(M, ANT - 0.3 * Z, 0.01)
+    arch = ext(Zy[Zy[:, 0] < 0], LAT, 0.02)
+    lb = MR[(MR[:, 1] > angle[1] - 30) & (MR[:, 1] < angle[1] - 20)]
+    notch_m = ext(lb, -Z, 0.05)  # lower border where the facial artery crosses (front of masseter)
+    fm = O[(O[:, 2] < O[:, 2].min() + 14) & (np.abs(O[:, 0]) < 22)].mean(0)  # foramen magnum
+    near = lambda P, x, z0, z1: P[(np.abs(P[:, 0] - x) < 4) & (P[:, 2] > z0) & (P[:, 2] < z1)]
+    infra = ext(near(Mx, -26, 1486, 1494), ANT, 0.1, 3)
+    mental = ext(near(M, -23, chin[2] - 2, chin[2] + 10), ANT, 0.1, 3)
+    roof = np.percentile(Fr[(np.abs(Fr[:, 0] + 30) < 5) & (Fr[:, 1] < -140)][:, 2], 3)
+    supra = ext(near(Fr, -25, roof + 1, roof + 9), ANT, 0.1, 3)
+    styl = mastoid + v(12, -10, 4)      # stylomastoid foramen: just in front of and medial to the mastoid
+    jug = mastoid + v(22, -6, 8)        # jugular foramen: medial to the mastoid, beside the foramen magnum
+    temple = ext(band(TR, 1530, 1556)[(band(TR, 1530, 1556)[:, 1] > -125) & (band(TR, 1530, 1556)[:, 1] < -95)], LAT, 0.05)
+    # the eye: the point inside the orbit with the most room, measured against the bones round it
+    orbit_bones = np.concatenate([Fr, Mx, Zy, skull["sphenoid_bone"][0], skull["nasal_bone"][0]])
+    best, room = None, 0
+    zo = (roof + np.percentile(Mx[(np.abs(Mx[:, 0] + 30) < 5) & (Mx[:, 1] < -140)][:, 2], 95)) / 2
+    for x in np.arange(-38, -24, 2):
+        for y in np.arange(-162, -130, 2):
+            for z in np.arange(zo - 6, zo + 7, 2):
+                d = np.linalg.norm(orbit_bones - v(x, y, z), axis=1).min()
+                if d > room:
+                    best, room = v(x, y, z), d
+    eye_r = min(12, room - 1)
+    for sgn in (-1, 1):
+        R.mesh("eyeball", *blob(best if sgn < 0 else best * v(-1, 1, 1), v(eye_r, eye_r, eye_r)), kind="organ", drawn=True, opacity=0.9)
+    for k, p in dict(mastoid_process=mastoid, angle_of_mandible=angle, foramen_magnum=fm, stylomastoid_foramen=styl,
+                     jugular_foramen=jug, facial_notch=notch_m, infraorbital_foramen=infra, mental_foramen=mental,
+                     supraorbital_notch=supra, c6_transverse_foramen=tfor[6], c4=v(0, yV(zc(4)), zc(4)), jugular_notch=notch).items():
+        R.mark(k, p)
+    # brain (cerebellum is a real scan; cerebrum is a simple outline inside the vault)
+    R.mesh("cerebellum", *weld(tris("FJ3834_FJ3876_Cerebellum"), 1.2), kind="organ", opacity=0.75)
+    P_ = skull["parietal_bone"][0]
+    R.mesh("cerebrum", *blob(v(0, (Fr[:, 1].min() + O[:, 1].max()) / 2 + 2, P_[:, 2].max() - 62), v(62, 80, 52)), kind="organ", drawn=True, opacity=0.35)
+    # larynx, trachea, pharynx, thyroid (C3-C7 levels measured on the spine)
+    zl = lambda z: yV(z) - 26
+    R.curve("hyoid_bone", [v(-21, zl(zc(3)) + 26, zc(3) + 4), v(-13, zl(zc(3)) - 10, zc(3)), v(0, zl(zc(3)) - 14, zc(3)),
+                           v(13, zl(zc(3)) - 10, zc(3)), v(21, zl(zc(3)) + 26, zc(3) + 4)], 2.6, "bone")
+    R.curve("larynx", [v(0, zl(zc(3)) + 2, zc(3) - 6), v(0, zl(zc(5)), zc(5)), v(0, zl(zc(6)), zc(6))], 10, "airway")
+    R.curve("thyroid_cartilage", [v(-17, zl(zc(4)) + 12, zc(4) + 6), v(-8, zl(zc(4)) - 8, zc(4) + 2), v(0, zl(zc(4)) - 13, zc(4) + 4),
+                                  v(8, zl(zc(4)) - 8, zc(4) + 2), v(17, zl(zc(4)) + 12, zc(4) + 6)], 2.8, "cartilage")
+    cri = [v(11 * np.sin(a), zl(zc(6)) + 11 * -np.cos(a), zc(6)) for a in np.linspace(0, 2 * np.pi, 13)]
+    R.curve("cricoid_cartilage", cri, 2.2, "cartilage")
+    R.curve("trachea", [v(0, zl(zc(6)), zc(6)), v(0, zl(zc(7)) + 2, zc(7)), v(0, notch[1] + 14, notch[2] - 4)], 8, "airway")
+    R.curve("pharynx", [v(0, yV(zc(1)) - 12, fm[2] + 4), v(0, yV(zc(2)) - 10, zc(2)), v(0, yV(zc(4)) - 9, zc(4)), v(0, yV(zc(6)) - 8, zc(6))], 9, "gut")
+    R.curve("oesophagus", [v(0, yV(zc(6)) - 8, zc(6)), v(2, yV(zc(7)) - 7, zc(7)), v(3, notch[1] + 32, notch[2] - 4)], 6, "gut")
+    for sgn in (-1, 1):
+        R.mesh("thyroid_gland", *blob(v(sgn * 17, zl(zc(6)) + 2, (zc(5) + zc(7)) / 2), v(8, 9, 18)), kind="organ", drawn=True, opacity=0.8)
+    R.mesh("thyroid_gland", *blob(v(0, zl(zc(7)) - 9, zc(7)), v(12, 4, 5)), kind="organ", drawn=True, opacity=0.8)
+    R.mesh("parotid_gland", *blob(condyle + v(-10, -6, -22), v(10, 15, 22)), kind="organ", drawn=True, opacity=0.4)
+    # arteries: common carotid -> bifurcation at C4 (upper border of thyroid cartilage) -> internal and external
+    bif = v(-30, zl(zc(4)) + 14, zc(4) + 4)
+    R.mark("carotid_bifurcation", bif)
+    R.curve("common_carotid_artery", [cl_med + v(-10, 16, 2), v(-24, zl(zc(7)) + 14, zc(7)), v(-28, zl(zc(5)) + 14, zc(5)), bif], 3.6, "artery")
+    R.curve("internal_carotid_artery", [bif, bif + v(0, 6, 22), jug + v(10, -14, -10), jug + v(10, -12, 6)], 2.8, "artery")
+    eca_top = condyle + v(-6, -8, -6)
+    R.curve("external_carotid_artery", [bif, bif + v(-1, -6, 18), angle + v(10, 4, 14), eca_top], 2.6, "artery")
+    R.curve("superficial_temporal_artery", [eca_top, condyle + v(-12, -2, 8), temple + v(-6, 6, 8), temple + v(-6, -10, 36)], 1.4, "artery")
+    R.curve("facial_artery", [bif + v(-1, -5, 14), angle + v(14, -14, -6), notch_m + v(4, 4, -6), notch_m + v(-2, -2, 1), notch_m + v(-6, -12, 10),
+                              chin + v(-22, 6, 14), infra + v(12, -6, -4), supra + v(14, -4, -12)], 1.5, "artery")
+    R.expect("facial_artery", "facial_notch", 4)
+    vert = [cl_med + v(-14, 28, 4)] + [tfor[i] for i in (6, 5, 4, 3, 2, 1)] + [tfor[1] + v(-6, 14, 6), fm + v(-10, 6, 4), fm + v(-4, -8, 12)]
+    R.curve("vertebral_artery", vert, 1.8, "artery")
+    R.expect("vertebral_artery", "c6_transverse_foramen", 2)
+    # veins
+    R.curve("internal_jugular_vein", [jug, jug + v(-8, -4, -24), v(-38, zl(zc(4)) + 20, zc(4)), v(-34, zl(zc(6)) + 18, zc(6)), cl_med + v(-16, 14, 4)], 4.6, "vein")
+    R.expect("internal_jugular_vein", "jugular_foramen", 1)
+    # nerves: cranial nerves VII, IX-XII, trigeminal exits, phrenic, brachial plexus
+    R.curve("facial_nerve", [styl + v(4, 6, 6), styl, styl + v(-6, -10, -2), condyle + v(-12, -10, -18)], 1.4, "nerve")
+    pes = condyle + v(-12, -10, -18)
+    for end in (temple + v(-6, -20, 10), arch + v(-2, -30, 14), infra + v(-14, -2, -10), notch_m + v(-6, -4, 4), angle + v(-4, -6, -26)):
+        R.curve("facial_nerve", [pes, (pes + end) / 2 + LAT * 5, end], 0.9, "nerve")
+    R.expect("facial_nerve", "stylomastoid_foramen", 1)
+    R.curve("vagus_nerve", [jug + v(4, 2, -2), v(-31, zl(zc(3)) + 22, zc(3)), v(-30, zl(zc(5)) + 20, zc(5)), v(-27, zl(zc(7)) + 18, zc(7)), cl_med + v(-6, 22, -4)], 1.4, "nerve")
+    R.curve("accessory_nerve", [jug + v(2, 4, -4), jug + v(-14, -2, -24), v(-52, yV(zc(3)) + 16, zc(3)), v(-62, yV(zc(5)) + 32, zc(5)), v(-74, yV(zc(7)) + 50, zc(7) - 6)], 1.1, "nerve")
+    R.curve("hypoglossal_nerve", [fm + v(-14, -8, 2), jug + v(6, -14, -16), angle + v(14, 8, -2), angle + v(22, -16, -6), v(-14, zl(zc(3)) - 18, zc(3) + 8), chin + v(10, 18, 8)], 1.2, "nerve")
+    R.curve("phrenic_nerve", [v(-34, yV(zc(4)) + 10, zc(4)), v(-36, yV(zc(5)) + 6, zc(5)), v(-34, yV(zc(7)) - 6, zc(7)), cl_med + v(-22, 22, -6)], 1.1, "nerve")
+    roots = [v(-36, yV(zc(n)) + 14, zc(n)) for n in (5, 6, 7)]
+    for r0 in roots:
+        R.curve("brachial_plexus", [r0, r0 + v(-18, -2, -10), (cl_med + cl_lat) / 2 + v(6, 30, -4)], 1.6, "nerve")
+    for cid, p, d in (("supraorbital_nerve", supra, UP), ("infraorbital_nerve", infra, -UP * 0.6 + LAT * 0.5), ("mental_nerve", mental, -UP * 0.3 + LAT * 0.6)):
+        R.curve(cid, [p + POST * 4, p + ANT * 2, p + ANT * 3 + d * 10, p + ANT * 2 + d * 20], 0.8, "nerve")
+    R.expect("infraorbital_nerve", "infraorbital_foramen", 1)
+    R.expect("mental_nerve", "mental_foramen", 1)
+    # muscles, origin -> insertion on the measured landmarks
+    for sgn in (-1, 1):
+        mir = (lambda p: p) if sgn < 0 else (lambda p: v(-p[0], p[1], p[2]))
+        R.muscle("sternocleidomastoid", [mir(mastoid + v(-2, -4, 4)), mir(v(-50, yV(zc(3)) - 18, zc(3))), mir(v(-38, zl(zc(6)) - 2, zc(6))), mir(notch + v(-10, -6, -4))],
+                 20, 10, mir(LAT + ANT) if sgn < 0 else v(1, -1, 0))
+        R.muscle("sternocleidomastoid", [mir(mastoid + v(-4, -6, -4)), mir(v(-54, yV(zc(4)) - 8, zc(4))), mir(cl_med + v(-22, -6, 6))], 16, 8, mir(LAT + ANT) if sgn < 0 else v(1, -1, 0))
+        R.muscle("masseter", [mir(arch + v(8, -10, -8)), mir(v(arch[0] + 10, (arch[1] + angle[1]) / 2, (arch[2] + angle[2]) / 2)), mir(angle + v(-3, -12, 8))],
+                 30, 9, mir(LAT) if sgn < 0 else v(1, 0, 0))
+        R.muscle("temporalis", [mir(temple + v(-4, -4, 34)), mir(temple + v(-5, -14, 0)), mir(arch + v(18, -12, 2)), mir(coronoid + v(-2, 0, 2))],
+                 44, 8, mir(LAT) if sgn < 0 else v(1, 0, 0), shape="fan")
+        R.muscle("trapezius", [mir(O[np.argmax(O[:, 1])] + v(-18, 0, -10)), mir(v(-40, 12, zc(3))), mir(v(-80, -6, zc(7) - 4)), mir(cl_lat + v(14, 6, 6))],
+                 34, 7, mir(POST + LAT) if sgn < 0 else v(1, 1, 0))
+    # scalp and hair: the vault pushed outwards (skin 5 mm, hair from the hairline up)
+    vault = [skull[k] for k in ("frontal_bone", "parietal_bone", "occipital_bone")]
+    VV = np.concatenate([a[0] for a in vault])
+    FF = np.concatenate([a[1] + sum(len(b[0]) for b in vault[:i]) for i, a in enumerate(vault)])
+    VV, FF = weld(VV[FF], 3.0)
+    ctr = v(0, VV[:, 1].mean(), VV[:, 2].min() + 20)
+    R.mesh("scalp", *shell(VV, FF, ctr, 5), kind="skin", drawn=True, opacity=0.25)
+    hairline = (VV[:, 2] > supra[2] + 26) | (VV[:, 1] > -60)
+    hv, hf = submesh(*shell(VV, FF, ctr, 9), hairline)
+    R.mesh("hair", hv, hf, kind="hair", drawn=True, opacity=0.55)
+    return R
+
+
 # ----------------------------------------------------------------------------- output
 def load_info():
     s3 = json.loads((DATA / "structures3d.json").read_text(encoding="utf-8"))
@@ -631,7 +859,12 @@ def write(R, regions, info):
 def main():
     regions, info = load_info()
     ok = True
-    for build in (upper_limb, thorax, lower_limb, abdomen_pelvis):
+    import sys
+    builds = (head_neck, upper_limb, thorax, lower_limb, abdomen_pelvis)
+    only = sys.argv[1:]  # e.g. python -m tools.build_atlas head_neck
+    for build in builds:
+        if only and build.__name__ not in only:
+            continue
         print(f"== {build.__name__}")
         R = build()
         ok &= build_report(R)

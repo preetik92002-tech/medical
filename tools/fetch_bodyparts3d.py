@@ -14,7 +14,11 @@ CACHE = ROOT / ".cache" / "bp3d"
 UA = {"User-Agent": "MedSono/0.1 (open-source anatomy study app; contact preetik92002@gmail.com)"}
 FILES = ["Clavicle", "Scapula", "Humerus", "Hand bones", "Calpal bones (left hand)", "Rib cage", "Sternum",
          "Thoracic vertebrae", "Lumbar vertebrae", "FJ6484 Sacrum", "Hip bone", "Pelvis", "Femur", "Patella",
-         "Tibia", "Fibula", "Foot bones", "Fifth rib"]
+         "Tibia", "Fibula", "Foot bones", "Fifth rib",
+         # head and neck: each skull bone on its own, so every bone can carry its own label
+         "FJ6310 Frontal bone", "FJ6385 FJ6472 Parietal bone", "FJ6411 Occipital bone", "FJ6478 FJ6391 Temporal bone",
+         "FJ6485 Sphenoid bone", "FJ6483 FJ6397 Zygomatic bone", "FJ6380 FJ6468 Maxilla", "Nasal bone", "FJ6399 Mandible",
+         "Tooth", "Atlas and Axis", "Cervical vertebrae", "FJ3834 FJ3876 Cerebellum"]
 
 
 def local_name(title):

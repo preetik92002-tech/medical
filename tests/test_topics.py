@@ -9,7 +9,7 @@ client = TestClient(app)
 def test_syllabus_has_all_regions_and_viva():
     data = client.get("/api/topics").json()
     names = [r["name"] for r in data["regions"]]
-    assert names == ["Upper Limb", "Thorax", "Lower Limb", "Abdomen and Pelvis"]
+    assert names == ["Upper Limb", "Thorax", "Lower Limb", "Abdomen and Pelvis", "Head and Neck", "General Anatomy"]
     for r in data["regions"]:
         for c in r["chapters"]:
             assert c["key"] and c["clinical"] and c["viva"]

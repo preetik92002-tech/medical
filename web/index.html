@@ -93,6 +93,7 @@
       <div class="live-btns">
         <button id="body-start" class="primary" data-i18n="start">Start camera</button>
         <button id="body-demo" data-i18n="demo">Demo</button>
+        <button id="body-lbl"><span data-i18n="labels">Labels</span>: <span id="body-lbl-mode" data-i18n="muscles">Muscles</span></button>
       </div>
     </div>
   </section>
@@ -105,6 +106,7 @@
     <div class="tools3d">
       <select id="region3d" aria-label="Body region">
         <option value="hand" data-i18n="hand">Hand</option>
+        <option value="head_neck" data-i18n="head_neck">Head and neck</option>
         <option value="upper_limb" data-i18n="upper_limb">Upper limb</option>
         <option value="thorax" data-i18n="thorax">Thorax</option>
         <option value="lower_limb" data-i18n="lower_limb">Lower limb</option>
@@ -120,6 +122,8 @@
       <label class="chk"><input type="checkbox" id="spin3d"> <span data-i18n="spin">Spin</span></label>
       <span class="sep"></span>
       <label class="chk"><input type="checkbox" id="l3d-bone" checked> <span data-i18n="bones">Bones</span></label>
+      <label class="chk"><input type="checkbox" id="l3d-muscle" checked> <span data-i18n="muscles">Muscles</span></label>
+      <label class="chk"><input type="checkbox" id="l3d-skin"> <span data-i18n="skin">Skin, hair, nails</span></label>
       <label class="chk"><input type="checkbox" id="l3d-tendon" checked> <span data-i18n="tendons">Tendons</span></label>
       <label class="chk"><input type="checkbox" id="l3d-nerve" checked> <span data-i18n="nerves">Nerves</span></label>
       <label class="chk"><input type="checkbox" id="l3d-artery" checked> <span data-i18n="vessels">Vessels</span></label>

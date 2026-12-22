@@ -213,7 +213,7 @@ export async function initExplore({ $, onLearn }) {
   // Built by tools/build_atlas.py from BodyParts3D scans. "hand" is the moving hand model (gestures, mirror).
   const regions = {};
   let region = "hand";
-  const LAYERS = ["bone", "tendon", "nerve", "artery", "organ"];
+  const LAYERS = ["bone", "muscle", "skin", "tendon", "nerve", "artery", "organ"];
   const handHOME = { yaw: HOME.yaw, pitch: HOME.pitch, dist: HOME.dist, target: HOME.target.clone() };
   const layerOn = (k) => !$("l3d-" + k) || $("l3d-" + k).checked;
   const visibleObj = (m) => { for (let o = m; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -233,7 +233,10 @@ export async function initExplore({ $, onLearn }) {
       $("gest").textContent = "Loading the real bones...";
       const r = await loadRegion(id);
       Object.assign(INFO, r.info);
-      for (const m of r.head.meshes) if (m.drawn) INFO[m.id] = { ...INFO[m.id], note: "Drawn by MedSono between the real elbow and wrist, because no free scan of this bone exists." };
+      const NOTE = { bone: "Drawn by MedSono between the real elbow and wrist, because no free scan of this bone exists.",
+        muscle: "Drawn by MedSono from its origin and insertion, measured on the real bones. Shape is simplified.",
+        organ: "Simple outline drawn by MedSono, placed from the real bones." };
+      for (const m of r.head.meshes) if (m.drawn && NOTE[m.kind]) INFO[m.id] = { ...INFO[m.id], note: NOTE[m.kind] };
       scene.add(r.group);
       pickables.push(...r.pickables);
       regions[id] = r;
